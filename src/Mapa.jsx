@@ -11,7 +11,7 @@ export default function Mapa({ sitio, filas, abrir }) {
     k.attributionControl.setPrefix(false);
     capa.current = L.layerGroup().addTo(k);
     const cerca = filas.slice(0, 8).map((f) => [f.g.lat, f.g.lon]);
-    if (cerca.length) k.fitBounds([[sitio.lat, sitio.lon], ...cerca], { paddingTopLeft: [44, 100], paddingBottomRight: [44, 140], maxZoom: 15, animate: false });
+    if (cerca.length) k.fitBounds([[sitio.lat, sitio.lon], ...cerca], { paddingTopLeft: [44, 44], paddingBottomRight: [44, 140], maxZoom: 15, animate: false });
     const o = new ResizeObserver(() => k.invalidateSize());
     o.observe(caja.current);
     return () => { o.disconnect(); k.remove(); };
