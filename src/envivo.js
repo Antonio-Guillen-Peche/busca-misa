@@ -7,7 +7,7 @@ import { metros } from './horarios.js';
 import { mismo } from './fuentes.js';
 
 const LECTOR = 'https://r.jina.ai/', DIA = 864e5, TOPE = 16, CERCA = 9;
-const DATOS = 'https://raw.githubusercontent.com/Antonio-Guillen-Peche/busca-misa/datos/datos/es/';
+const DATOS = ['https://raw.githubusercontent.com/Antonio-Guillen-Peche/busca-misa/datos/datos/es/', 'https://cdn.jsdelivr.net/gh/Antonio-Guillen-Peche/busca-misa@datos/datos/es/'];
 // Webs de diócesis, redes y directorios: ahí no está el horario propio de la parroquia
 const FUERA = /(^|\.)(archi?|dioces|bisbat|arquebisbat|arzobispad|obispad|iglesia(en|de)|esglesia|elizagipuzkoa|declausura)|misas\.org|horariosdemisa|masstimes|facebook|instagram|twitter|(^|\.)x\.com|youtu|wikipedia|google\.(com|es)$|goo\.gl|whatsapp/i;
 const GUIA = 'https://guiadiocesana.archimadrid.com';
@@ -67,6 +67,21 @@ async function guiaMadrid() {
 }
 export const fichaMadrid = (html) => { const L = lineas(html), a = L.findIndex((x) => /^Horarios$/.test(x)); return leer(a < 0 ? L : L.slice(a + 1)); };
 
+// Lo que guardó el lector para una zona de un grado: dos sitios donde pedirlo y, si fallan, la última copia
+async function zona(k) {
+  const m = lee('zonas');
+  if (m[k] && Date.now() - m[k].t < DIA / 2) return m[k].z;
+  for (const d of DATOS) try {
+    const r = await fetch(d + k + '.json', { signal: AbortSignal.timeout(9000) });
+    if (!r.ok) continue;
+    const z = await r.json(), n = lee('zonas');
+    n[k] = { t: Date.now(), z };
+    pon('zonas', Object.fromEntries(Object.entries(n).sort((a, b) => b[1].t - a[1].t).slice(0, 6)));
+    return z;
+  } catch { /* se prueba el siguiente */ }
+  return m[k]?.z || {};
+}
+
 // Lo ya leído hace menos de una semana aparece sin esperar
 export function yaLeidas(l) {
   const m = lee('webs');
@@ -79,7 +94,7 @@ export async function leerWebs(l, sitio, vale, avisa) {
   if (cerca.some((g) => g.pais === 'ES')) {
     avisa(0, 1);
     const z = new Set(l.map((g) => `${Math.floor(g.lat)}_${Math.floor(g.lon)}`));
-    await Promise.all([...z].slice(0, 6).map(async (k) => { try { const r = await fetch(DATOS + k + '.json'); if (r.ok) Object.assign(saben, await r.json()); } catch { /* sin datos previos */ } }));
+    await Promise.all([...z].slice(0, 6).map(async (k) => Object.assign(saben, await zona(k))));
   }
   if (!vale()) return;
   for (const g of l) { const s = saben[g.id.slice(2)]; if (s?.t && g.id.startsWith('e:')) avisa(0, 1, g.id, { web: { u: s.u, t: s.t, f: s.f } }); }
