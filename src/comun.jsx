@@ -12,7 +12,6 @@ const T = {
   der: 'M9 18l6-6-6-6', atras: 'M15 18l-6-6 6-6', flecha: 'M4 12h16m-7-7 7 7-7 7',
   compartir: 'M8 9H4v12h16V9h-4M12 15V2m-5 5l5-5 5 5',
   nota: 'M13 4H4v16h16v-9M9 15l1-4L19 2l3 3-9 9z',
-  luz: 'm12 2 2.400 7.600L22 12l-7.600 2.400L12 22l-2.400-7.600L2 12l7.600-2.400Z',
 };
 export const Ico = ({ n, lleno }) => <svg viewBox="0 0 24 24" className={'ico' + (lleno ? ' lleno' : '')} aria-hidden="true"><path d={T[n]} /></svg>;
 export const Simbolo = () => (

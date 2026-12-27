@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ahoraEn, diaSemana, distancia, elegir, fiesta, leerHoras, margen, metros, minutos, sumar } from './horarios.js';
 import { cercanas, donde, juntar, lugares, osm, porNombre, una } from './fuentes.js';
 import { Cargando, Ico, Rueda, Simbolo } from './comun.jsx';
-import { BotonAa, Fila as FilaAjuste, Grupo, Hoja, Icono, Interruptor } from './menus/Menus.tsx';
+import { BotonAa, Fila as FilaAjuste, Grupo, Hoja, Icono } from './menus/Menus.tsx';
 import { MenuCristal } from './menus/MenuCristal.tsx';
 import { usePaso } from './menus/Transiciones.tsx';
 import './menus/desenfoque.css';
@@ -59,7 +59,7 @@ export default function App() {
   const [vistas, setVistas] = useState({});
   const [hoja, setHoja] = useState(null);
   const [toast, setToast] = useState('');
-  const [aj, setAj] = useState(() => { let t = 'auto'; try { t = localStorage.getItem('bm:tema') || t; } catch { /* nada */ } return { fondo: t, letra: 20, desenfoque: true, ...lee('ajustes', {}) }; });
+  const [aj, setAj] = useState(() => { let t = 'auto'; try { t = localStorage.getItem('bm:tema') || t; } catch { /* nada */ } return { fondo: t, letra: 20, ...lee('ajustes', {}) }; });
   const [, tic] = useState(0);
   const turno = useRef(0), pasos = useRef(0), alturas = useRef({}), hueco = useRef(null);
   const ver = useVersion();
@@ -92,7 +92,7 @@ export default function App() {
       h.classList.remove('blanco', 'claro', 'noche');
       h.classList.add(f);
       h.style.setProperty('--fs', aj.letra / 20);
-      h.toggleAttribute('data-em-desenfoque', !!aj.desenfoque && !matchMedia('(prefers-reduced-transparency: reduce)').matches);
+      h.toggleAttribute('data-em-desenfoque', !matchMedia('(prefers-reduced-transparency: reduce)').matches);
       // Safari solo repinta la franja si la etiqueta es nueva: cambiar su contenido a veces no basta.
       const v = document.querySelector('meta[name=theme-color]'), n = v.cloneNode();
       n.content = CIELO[f];
@@ -189,6 +189,9 @@ export default function App() {
     try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); decir('Horario copiado'); } } catch { /* lo ha cancelado */ }
   };
 
+  // Se dice cuántos horarios se han contrastado de verdad, sin dar a entender más.
+  const conHora = (lista || []).filter((g) => g.ember?.services?.some((x) => x.kind === 'mass')), dobles = conHora.filter((g) => g.osm?.sem).length;
+  const contraste = dobles ? `Los horarios salen de un directorio. ${dobles} de ${conHora.length} se han podido contrastar con otra fuente.` : 'Los horarios salen de un solo directorio. Aquí no hay otra fuente con la que contrastarlos.';
   const f = fiesta(elDia), titulo = { mapa: 'Mapa', guardadas: 'Guardadas', ajustes: 'Ajustes', buscar: 'Buscar', iglesia: 'Iglesia' }[ruta.v];
   const buscando = estado === 'localizando' ? 'Buscando dónde estás…' : 'Buscando iglesias…';
 
@@ -203,7 +206,7 @@ export default function App() {
         </div>
       </header>
 
-      <main data-vista={ruta.v === 'cerca' ? 'inicio' : ruta.v}>
+      <main data-vista={ruta.v === 'cerca' ? 'inicio' : ruta.v === 'mapa' && lista ? 'plano' : ruta.v}>
         <div key={k} ref={hueco}>
           {ruta.v === 'cerca' && <>
             {!lista && !estado && !error ? <Bienvenida localizar={localizar} escribir={() => ir('buscar')} /> : <>
@@ -223,7 +226,7 @@ export default function App() {
                   {!lista.length && <p className="gris">No consta ninguna iglesia católica a menos de 50 km de aquí.</p>}
                   <ul className="lista">{enOrden.map(({ g, d, sig }) => <Iglesia key={g.id} {...{ g, d, sig, tipo, ahora, hoy, elDia }} abrir={() => abrir(g)} fav={!!favs[g.id]} />)}</ul>
                 </div>
-                <p className="estado" role="status">{cotejo === 'en marcha' ? <><Rueda />Comparando las fuentes…</> : { 'sin mapa': 'Hoy solo ha respondido una fuente; no se ha podido comparar.', 'sin horarios': 'El directorio de horarios no ha respondido. Vuelve a intentarlo en un rato.' }[cotejo] || 'Horarios comparados entre las fuentes disponibles.'}</p>
+                <p className="estado" role="status">{cotejo === 'en marcha' ? <><Rueda />Buscando una segunda fuente…</> : { 'sin mapa': 'Los horarios salen de un solo directorio. Hoy no se han podido contrastar.', 'sin horarios': 'El directorio de horarios no ha respondido. Vuelve a intentarlo en un rato.' }[cotejo] || contraste}</p>
                 <Creditos />
               </>}
             </>}
@@ -233,7 +236,7 @@ export default function App() {
           {ruta.v === 'guardadas' && <Guardadas favs={favs} dato={dato} abrir={abrir} sitio={sitio} />}
           {ruta.v === 'buscar' && <Buscar sitio={sitio} localizar={() => { location.hash = 'cerca'; localizar(); }} elegir={(s) => { location.hash = 'cerca'; buscar(s); }} iglesia={abrir} />}
           {ruta.v === 'iglesia' && <Ficha key={ruta.id} id={ruta.id} g={enFicha} sitio={sitio} dato={dato} mio={mias[ruta.id]} fav={!!favs[ruta.id]} favorita={favorita} refrescar={refrescar} editar={() => setHoja('editar')} />}
-          {ruta.v === 'ajustes' && <Ajustes aj={aj} ajustar={ajustar} letra={() => setHoja('aa')} instalar={() => setHoja('instalar')} fuentes={() => setHoja('fuentes')} actualizar={ver.abrir} />}
+          {ruta.v === 'ajustes' && <Ajustes letra={() => setHoja('aa')} instalar={() => setHoja('instalar')} fuentes={() => setHoja('fuentes')} actualizar={ver.abrir} />}
         </div>
       </main>
 
@@ -245,7 +248,7 @@ export default function App() {
       {hoja === 'aa' && <PanelAa aj={aj} aplicar={ajustar} cerrar={() => setHoja(null)} />}
       {hoja === 'editar' && enFicha && <Editor g={enFicha} mio={mias[enFicha.id]} guardar={(s) => { apuntar(enFicha, s); setHoja(null); }} cerrar={() => setHoja(null)} />}
       {hoja === 'instalar' && <Hoja titulo="Instalación" cerrar={() => setHoja(null)}><ol className="pasos"><li>Abre Busca Misa en Safari.</li><li>Toca Compartir y después «Añadir a pantalla de inicio».</li><li>Ábrela desde su icono. La primera vez, permite usar la ubicación.</li></ol><p className="em-nota">Sin conexión verás tu última búsqueda y las iglesias guardadas. Para buscar en otro sitio hace falta internet.</p><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
-      {hoja === 'fuentes' && <Hoja titulo="Cómo elige el horario" cerrar={() => setHoja(null)}><div className="explica"><p>Compara todas las fuentes disponibles de cada iglesia. Lo que apuntas tú manda siempre; después, lo revisado más recientemente.</p><p>Si dos fuentes no coinciden, te lo dice y te enseña las dos. Si nadie publica la hora, no la inventa.</p><p>En España aplica el horario de «domingos y festivos» a las fiestas de precepto cuando la parroquia lo publica así. Las fiestas locales no las conoce.</p></div><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
+      {hoja === 'fuentes' && <Hoja titulo="Cómo elige el horario" cerrar={() => setHoja(null)}><div className="explica"><p>Casi todos los horarios salen de un directorio mundial. Los contrasta con el mapa abierto, que trae la hora en pocas iglesias. No lee las webs de las parroquias ni de las diócesis.</p><p>Lo que apuntas tú manda siempre; después, lo revisado más recientemente. Si dos fuentes no coinciden, te enseña las dos. Si no encuentra la hora, no la inventa.</p><p>En España aplica el horario de «domingos y festivos» a las fiestas de precepto cuando la parroquia lo publica así. Las fiestas locales no las conoce.</p></div><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
       {ver.ventana}
     </>
   );
@@ -318,7 +321,7 @@ function Fiable({ d }) {
 
 function Iglesia({ g, d, sig, tipo, ahora, hoy, elDia, abrir, fav }) {
   const paso = (x) => elDia === hoy && minutos(tipo === 'mass' ? x.h : x.fin || x.h) < ahora.min;
-  const nada = d.horas ? (d.duda === 'regla' ? 'Horas en el detalle' : `No consta ${TIPOS[tipo][1]} ${elDia === hoy ? 'hoy' : 'ese día'}`) : tipo === 'mass' && g.ember?.texts?.some((t) => /mass/.test(t.kind)) ? 'Horario en el detalle' : 'Horario sin publicar';
+  const nada = d.horas ? (d.duda === 'regla' ? 'Horas en el detalle' : `No consta ${TIPOS[tipo][1]} ${elDia === hoy ? 'hoy' : 'ese día'}`) : tipo === 'mass' && g.ember?.texts?.some((t) => /mass/.test(t.kind)) ? 'Horario en el detalle' : 'Horario no encontrado';
   return (
     <li><button onClick={abrir}>
       <span className="cuerpo">
@@ -338,7 +341,7 @@ function Guardadas({ favs, dato, abrir, sitio }) {
     const a = ahoraEn(g.tz);
     let r = null;
     for (let n = 0; n < 8 && !r; n++) { const iso = sumar(a.dia, n), x = (dato(g, iso, 'mass').horas || []).find((h) => n || minutos(h.h) >= a.min); if (x) r = { iso, x }; }
-    return <li key={g.id}><button onClick={() => abrir(g)}><span className="cuerpo"><b>{g.nombre}</b><span className="sub">{[g.m != null && distancia(g.m), g.pueblo].filter(Boolean).join(' · ')}</span>{r ? <span className="horas"><span className="sig">{nombreDia(r.iso, a.dia)}, {r.x.h}</span></span> : <span className="nada">Horario sin publicar</span>}</span><Ico n="der" /></button></li>;
+    return <li key={g.id}><button onClick={() => abrir(g)}><span className="cuerpo"><b>{g.nombre}</b><span className="sub">{[g.m != null && distancia(g.m), g.pueblo].filter(Boolean).join(' · ')}</span>{r ? <span className="horas"><span className="sig">{nombreDia(r.iso, a.dia)}, {r.x.h}</span></span> : <span className="nada">Horario no encontrado</span>}</span><Ico n="der" /></button></li>;
   })}</ul><Creditos /></>;
 }
 
@@ -385,18 +388,17 @@ function Ficha({ id, g, sitio, dato, mio, fav, favorita, refrescar, editar }) {
   const alguna = sem.find((x) => x.m.horas), dif = sem.filter((x) => x.m.otras?.length);
   const lugar = [g.calle, g.pueblo, g.region].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
   const q = encodeURIComponent(`horario de misas ${g.nombre} ${g.pueblo}`);
-  const pregunta = encodeURIComponent(`Busca en internet el horario de misas actual de «${g.nombre}»${lugar ? `, ${lugar}` : ''}. Compara la web de la parroquia, la de la diócesis y los directorios. Dime cuál es la fuente más fiable y su fecha, con enlaces. Si no lo encuentras, dilo: no inventes ninguna hora.`);
   const Op = ({ n, t, s, ...p }) => <li>{p.href ? <a {...p} target={p.href.startsWith('tel:') ? undefined : '_blank'} rel="noreferrer"><Ico n={n} /><span><b>{t}</b>{s && <small>{s}</small>}</span><Ico n="der" /></a> : <button {...p}><Ico n={n} /><span><b>{t}</b>{s && <small>{s}</small>}</span><Ico n="der" /></button>}</li>;
   return (
     <article className="ficha">
-      <div className="cabeza"><p className="rotulo">{g.m ? 'A ' + distancia(g.m) : g.pueblo}</p><Titular>{g.nombre}</Titular><p className="entrada">{lugar || 'Dirección sin publicar'}</p></div>
+      <div className="cabeza"><p className="rotulo">{g.m ? 'A ' + distancia(g.m) : g.pueblo}</p><Titular>{g.nombre}</Titular><p className="entrada">{lugar || 'Dirección no disponible'}</p></div>
       {g.cerrada && <Nota>Consta como cerrada temporalmente.</Nota>}
       <div className="continuar"><a className="principal" href={mapaDe(g)} target="_blank" rel="noreferrer"><Ico n="cerca" /><span>Cómo llegar</span><Ico n="flecha" /></a>{g.tel && <a className="ronda" href={marcar(g.tel)} aria-label="Llamar"><Ico n="tel" /></a>}<button className="ronda" aria-pressed={fav} aria-label={fav ? 'Quitar de Guardadas' : 'Guardar'} onClick={() => favorita(g)}><Ico n="marca" lleno={fav} /></button></div>
 
       <h2 className="lh">Misas de esta semana</h2>
       {alguna ? <><dl className="tabla">{sem.map(({ iso, m }) => <div key={iso}><dt>{nombreDia(iso, hoy)}<small>{+iso.slice(8)} de {MES[+iso.slice(5, 7) - 1]}</small></dt><dd>{m.horas?.length ? m.horas.map((x, i) => <span key={i}><b>{x.h}</b>{detalles(x, g.pais) && <small>{detalles(x, g.pais)}</small>}</span>) : <i>No consta</i>}{fiesta(iso) && diaSemana(iso) !== 0 && <small className="f">Es {fiesta(iso)}: confírmalo</small>}</dd></div>)}</dl>
         {!dif.length && <Fiable d={{ ...alguna.m, duda: null }} />}</>
-        : <p className="gris">Nadie publica el horario de esta iglesia de forma clara.{g.tel ? ' Lo más seguro es llamar.' : ''}</p>}
+        : <p className="gris">No he encontrado el horario de esta iglesia.{g.tel ? ' Lo más seguro es llamar.' : ''}</p>}
       {dif.length > 0 && <section className="tarjeta dudas"><h3>Las fuentes no coinciden</h3><p>Arriba ves la más fiable: {FUENTE[dif[0].m.fuente]}{dif[0].m.revisado ? `, de ${enMes(dif[0].m.revisado)}` : ''}.</p><ul>{dif.flatMap((x) => x.m.otras.map((o) => <li key={x.iso + o.fuente}><b>{DIAS[diaSemana(x.iso)]}</b> {o.horas.map((h) => h.h).join(', ') || 'sin misa'}, según {FUENTE[o.fuente]}{o.revisado ? `, de ${enMes(o.revisado)}` : ', sin fecha'}</li>))}</ul></section>}
 
       {(g.ember?.texts.length > 0 || (g.osm?.crudo && !g.osm.sem)) && <><h2 className="lh">Tal como está publicado</h2><div className="desplega">{g.ember?.texts.map((t, i) => <details key={i} open={/mass/.test(t.kind)}><summary><span>{TXT[t.kind] || 'Información'}</span><Ico n="der" /></summary><p>{t.rawText}</p></details>)}{g.osm?.crudo && !g.osm.sem && <details open><summary><span>Según el mapa abierto</span><Ico n="der" /></summary><p>{g.osm.crudo}</p></details>}</div></>}
@@ -405,7 +407,6 @@ function Ficha({ id, g, sitio, dato, mio, fav, favorita, refrescar, editar }) {
       <ul className="accesos">
         {g.tel && <Op n="tel" t={sueltaTel(g.tel)} s="Llamar a la parroquia" href={marcar(g.tel)} />}
         {g.web && <Op n="web" t="Página web" s={g.web.replace(/^https?:\/\/(www\.)?|\/$/g, '')} href={g.web} />}
-        <Op n="luz" t="Preguntar a Claude" s="Contrasta la parroquia y la diócesis" href={`https://claude.ai/new?q=${pregunta}`} />
         <Op n="buscar" t="Buscar en Google" s="Horario de misas de esta iglesia" href={`https://www.google.com/search?q=${q}`} />
         <Op n="nota" t={mio ? 'Cambiar mi horario' : 'Apuntar el horario'} s={mio ? `Lo apuntaste en ${enMes(mio.fecha)}` : 'Se guarda en este móvil'} onClick={editar} />
       </ul>
@@ -441,12 +442,11 @@ function PanelAa({ aj, aplicar, cerrar }) {
   );
 }
 
-function Ajustes({ aj, ajustar, letra, instalar, fuentes, actualizar }) {
+function Ajustes({ letra, instalar, fuentes, actualizar }) {
   return (
     <div className="em-menu em-ajustes">
       <Grupo titulo="Aplicación"><FilaAjuste icono="libro" texto="Letra y fondo" abrir={letra} /><FilaAjuste icono="reloj" texto="Cómo elige el horario" abrir={fuentes} /><FilaAjuste icono="actualizar" texto="Buscar actualizaciones" abrir={actualizar} /><FilaAjuste icono="instalar" texto="Instalación" abrir={instalar} /></Grupo>
       <p className="em-pie">Versión {VERSION}</p>
-      <Grupo titulo="Menús emergentes"><Interruptor texto="Desenfocar el fondo" detalle="Si lo desactivas, el fondo se oscurece." activo={aj.desenfoque} cambiar={(v) => ajustar({ desenfoque: v })} /></Grupo>
       <p className="em-pie">Edición: Antonio Guillén Peche</p>
       <Creditos />
     </div>

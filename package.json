@@ -1,1 +1,20 @@
-{"name":"busca-misa","version":"1.0.0","private":true,"type":"module","scripts":{"build":"vite build && node sw.mjs","test":"node pruebas/horarios.mjs"},"dependencies":{"@fontsource-variable/manrope":"^6.0.0","leaflet":"^1.9.4","react":"^19.3.1","react-dom":"^19.3.1"},"devDependencies":{"@vitejs/plugin-react":"^6.4.0","vite":"^8.4.6"}}
+{
+  "name": "busca-misa",
+  "version": "1.1.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node sw.mjs",
+    "test": "node pruebas/horarios.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "leaflet": "^1.9.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  }
+}

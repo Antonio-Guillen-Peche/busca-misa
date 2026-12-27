@@ -103,11 +103,20 @@ input:not([type=range],[role=switch]){width:100%;height:54px;padding:0 18px;bord
 .caja input#q{padding:0 62px 0 52px}.caja button{position:absolute;right:5px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--app);color:var(--sobre)}.caja button:disabled{background:var(--line2);color:var(--soft)}
 
 /* ---------- Mapa ---------- */
-.marco-mapa{position:relative;margin-top:8px;height:calc(100dvh - var(--bar) - 104px - var(--relleno));min-height:280px;border-radius:26px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px var(--line)}
+/* A pantalla completa: la cabecera y la barra flotan encima. */
+main[data-vista=plano]{padding:0;max-width:none}main[data-vista=plano]>div{position:fixed;inset:0}
+.marco-mapa{position:absolute;inset:0;isolation:isolate}
+body:has(main[data-vista=plano]){overflow:hidden}body:has(main[data-vista=plano])::after{display:none}
+body:has(main[data-vista=plano]) .bar{background:none;pointer-events:none}
+body:has(main[data-vista=plano]) .bar>*{pointer-events:auto}
+body:has(main[data-vista=plano]) :is(.back,.acciones button,.bt){background:var(--card);box-shadow:0 0 0 1px var(--line),0 3px 12px #0002}
+body:has(main[data-vista=plano]) .bt{padding:11px 20px;border-radius:24px}
+body:has(main[data-vista=plano]) .acciones{gap:8px}
+body:has(main[data-vista=plano]) .leaflet-bottom{bottom:calc(76px + var(--relleno))}
 .plano-mapa{height:100%;font:inherit;background:var(--line2)}.leaflet-container{font:600 12px/1.4 var(--fu)}html.noche .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.88)}
 .leaflet-control-attribution.leaflet-control-attribution{margin:0 0 10px;padding:4px 12px;border-radius:14px 0 0 14px;background:var(--card);color:var(--soft)}.leaflet-control-attribution a{color:inherit}
 .chincheta{display:grid!important;place-items:center;border-radius:18px;background:var(--app);color:var(--sobre);border:2px solid var(--card);font:760 14px/1 var(--fu);font-variant-numeric:tabular-nums;box-shadow:0 3px 9px #0003}.chincheta.sin{background:var(--soft)}.yo{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 8px #1a73e82e}
-.va{position:absolute;z-index:500;top:14px;right:14px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--app);box-shadow:0 2px 9px #0002}
+.va{position:absolute;z-index:500;top:calc(var(--bar) + 8px);right:var(--edge);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--app);box-shadow:0 2px 9px #0002}
 
 /* ---------- Carga ---------- */
 .gira{display:inline-block;flex:none;width:20px;height:20px;border-radius:50%;border:2.500px solid currentColor;border-right-color:transparent;opacity:.85;animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}
