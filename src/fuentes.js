@@ -1,0 +1,94 @@
+import { leerEtiqueta, metros } from './horarios.js';
+
+export const EMBER = 'https://ember-mass-times.dpgu.workers.dev';
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+
+async function pedir(url, op = {}, seg = 20) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), seg * 1000);
+  try {
+    const r = await fetch(url, { ...op, signal: c.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+const enlace = (u) => (/^https?:\/\//i.test(u || '') ? u : /^[\w-]+(\.[\w-]+)+/.test(u || '') ? 'https://' + u : '');
+
+export function deEmberAFicha(c, lat, lon) {
+  const w = (c.links || []).find((l) => l.kind === 'website');
+  return {
+    id: 'e:' + c.id, nombre: c.longName || c.name, lat: c.lat, lon: c.lng, m: metros(lat, lon, c.lat, c.lng),
+    calle: c.address || '', pueblo: (c.city || '').replace(/^\d{4,6}\s+/, ''), region: c.region || '', pais: c.countryCode || '',
+    tz: c.timezone, tel: c.phoneE164 || '', web: enlace(w?.url), cerrada: c.status === 'closed' || c.status === 'temporarily_closed' ? c.status : '',
+    ember: { url: c.url, services: c.services || [], texts: c.texts || [], lastVerifiedAt: c.lastVerifiedAt || null }, osm: null,
+  };
+}
+
+// Amplía el radio hasta tener dónde elegir: vale igual en una ciudad que en el campo.
+export async function cercanas(lat, lon) {
+  let l = [];
+  for (const km of [10, 50]) {
+    const q = new URLSearchParams({ lat: lat.toFixed(4), lng: lon.toFixed(4), radiusKm: km, limit: 60 });
+    l = (await pedir(`${EMBER}/churches/near?${q}`)).churches || [];
+    if (l.length >= 6) break;
+  }
+  return l.filter((c) => c.status !== 'closed').map((c) => deEmberAFicha(c, lat, lon)).sort((a, b) => a.m - b.m);
+}
+export const porNombre = async (q, lat, lon) => {
+  const p = new URLSearchParams({ q, limit: 6 });
+  if (lat != null) p.set('near', `${lat.toFixed(4)},${lon.toFixed(4)}`);
+  return ((await pedir(`${EMBER}/churches?${p}`)).churches || []).map((c) => deEmberAFicha(c, lat ?? c.lat, lon ?? c.lng));
+};
+
+// ---------- OpenStreetMap ----------
+const OTRAS = /evang[eé]li|protestant|baptist|bautista|adventis|testigos|jehov|mormon|latter.day|ortodox|orthodox|metodis|methodist|pentecost|anglican|episcopal church|luther|presbyter|reformed|reformada|quaker|salvation army|asambleas? de dios|assembl(y|ies) of god/i;
+export function fichasOsm(elementos, lat, lon) {
+  const l = [];
+  for (const e of elementos) {
+    const t = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon, conf = (t.denomination || '').toLowerCase();
+    const nombre = t['name:es'] || t.name || '';
+    if (la == null || !nombre || !/catholic/.test(conf) || /old_catholic|polish_national/.test(conf) || OTRAS.test(nombre)) continue;
+    l.push({
+      id: 'o:' + e.type[0] + e.id, nombre, lat: la, lon: lo, m: metros(lat, lon, la, lo),
+      calle: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(', '), pueblo: t['addr:city'] || '', region: '', pais: '', tz: '',
+      tel: (t.phone || t['contact:phone'] || '').split(';')[0].trim(), web: enlace(t.website || t['contact:website']), cerrada: '', ember: null,
+      osm: { url: `https://www.openstreetmap.org/${e.type}/${e.id}`, crudo: t.service_times || '', sem: leerEtiqueta(t.service_times), revisado: (t['check_date:service_times'] || '').slice(0, 10) || null },
+    });
+  }
+  return l.sort((a, b) => a.m - b.m);
+}
+export async function osm(lat, lon, km) {
+  const q = `[out:json][timeout:18];nwr["amenity"="place_of_worship"]["denomination"~"catholic"](around:${Math.round(Math.min(Math.max(km, 2), 20) * 1000)},${lat.toFixed(4)},${lon.toFixed(4)});out center tags 300;`;
+  let fallo;
+  for (const s of OVERPASS)
+    try {
+      const j = await pedir(s, { method: 'POST', body: new URLSearchParams({ data: q }) });
+      if (/error|timed out/i.test(j.remark || '')) throw new Error(j.remark);
+      return fichasOsm(j.elements, lat, lon);
+    } catch (e) { fallo = e; }
+  throw fallo;
+}
+const VACIAS = new Set('iglesia parroquia parroquial ermita capilla santuario basilica catedral convento monasterio church parish catholic saint chiesa parrocchia eglise paroisse san santa santo sta sto de del la el los las of the y di nuestra senora'.split(' '));
+const palabras = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x && !VACIAS.has(x));
+export function mismo(a, b) {
+  const d = metros(a.lat, a.lon, b.lat, b.lon);
+  if (d > 250) return false;
+  const p = palabras(a.nombre), q = palabras(b.nombre);
+  return p.some((x) => q.includes(x)) || (d < 40 && (!p.length || !q.length));
+}
+export function juntar(ember, mapa) {
+  const r = ember.map((x) => ({ ...x }));
+  for (const o of mapa) {
+    const g = r.find((x) => mismo(x, o));
+    if (!g) r.push(o);
+    else {
+      for (const k of ['calle', 'pueblo', 'tel', 'web']) g[k] ||= o[k];
+      if (!g.osm || (!g.osm.crudo && o.osm.crudo)) g.osm = o.osm;
+    }
+  }
+  return r.sort((a, b) => a.m - b.m).slice(0, 80);
+}
+
+// ---------- Lugares ----------
+const nom = (j) => { const a = j.address || {}; return a.city || a.town || a.village || a.municipality || a.hamlet || a.suburb || a.county || j.name || ''; };
+export const lugares = async (q) => (await pedir('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, addressdetails: 1, 'accept-language': 'es' }), {}, 12)).map((x) => ({ lat: +x.lat, lon: +x.lon, nombre: x.name || nom(x), detalle: x.display_name }));
+export const donde = async (lat, lon) => nom(await pedir('https://nominatim.openstreetmap.org/reverse?' + new URLSearchParams({ lat: lat.toFixed(3), lon: lon.toFixed(3), format: 'jsonv2', zoom: 14, 'accept-language': 'es' }), {}, 10));
