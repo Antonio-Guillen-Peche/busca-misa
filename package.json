@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build && node sw.mjs",
-    "test": "node pruebas/horarios.mjs"
+    "test": "node pruebas/horarios.mjs && node pruebas/lector.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
