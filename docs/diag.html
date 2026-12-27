@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset=utf-8><title>diag</title><pre id=o></pre><script>
+const J='https://r.jina.ai/',M='https://guiadiocesana.archimadrid.com/mapa';
+const P=async(n,f)=>{const t=Date.now();let s;try{const r=await f();const x=await r.text();s=r.status+' len '+x.length+' marcadores '+(x.match(/nombre(&quot;|")/g)||[]).length+' | '+(r.status>=400?x.slice(0,200):x.slice(0,90))}catch(e){s='ERR '+e}
+o.textContent+=n+' ('+(Date.now()-t)+' ms): '+s.replace(/\n/g,' ')+'\n\n'};
+(async()=>{
+await P('datos',()=>fetch('https://raw.githubusercontent.com/Antonio-Guillen-Peche/busca-misa/datos/datos/es/40_-4.json'));
+await P('A cabecera html',()=>fetch(J+M,{headers:{'x-return-format':'html'}}));
+await P('B simple',()=>fetch(J+M));
+await P('C POST form respondWith',()=>fetch(J,{method:'POST',body:new URLSearchParams({url:M,respondWith:'html'})}));
+await P('D POST json-texto',()=>fetch(J,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:M,respondWith:'html'})}));
+o.textContent+='FIN';
+})()</script>
