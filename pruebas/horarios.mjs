@@ -37,4 +37,16 @@ assert.equal(H.elegir({ osm: { sem: null } }, 'mass', '2026-12-27', null, '2026-
 const em = [deEmberAFicha({ id: 'x', name: 'San Pedro', longName: 'Parroquia de San Pedro', lat: 40, lng: -3, city: '28977 Casarrubuelos', services: [], url: 'https://e' }, 40, -3)];
 const j = juntar(em, fichasOsm([{ type: 'way', id: 1, center: { lat: 40.0005, lon: -3 }, tags: { name: 'Iglesia de San Pedro', denomination: 'roman_catholic', phone: '1;2', service_times: 'Su 12:00' } }, { type: 'node', id: 2, lat: 40.0001, lon: -3, tags: { name: 'Santa Ana', denomination: 'catholic' } }, { type: 'node', id: 3, lat: 40, lon: -3, tags: { name: 'St Mark', denomination: 'anglican' } }], 40, -3));
 assert.deepEqual(j.map((x) => [x.nombre, x.tel, !!x.osm]), [['Parroquia de San Pedro', '1', true], ['Santa Ana', '', true]]); assert.equal(j[0].pueblo, 'Casarrubuelos');
+// Mapa: una sola consulta por zona y semana, y pausa si falla
+{
+  const { osm } = await import('../src/fuentes.js'), g = {};
+  globalThis.localStorage = { getItem: (k) => g[k] ?? null, setItem: (k, v) => { g[k] = v; }, removeItem: (k) => { delete g[k]; } };
+  let n = 0, bien = true;
+  globalThis.fetch = async () => { n++; return bien ? { ok: true, json: async () => ({ elements: [{ type: 'node', id: 1, lat: 40, lon: -3, tags: { name: 'San Blas', denomination: 'catholic' } }] }) } : { ok: false, status: 429 }; };
+  await osm(40, -3, 6, 1e12); const r = await osm(40.005, -3, 6, 1e12 + 864e5); assert.equal(n, 1); assert.ok(r[0].m > 500);
+  await osm(40, -3, 6, 1e12 + 8 * 864e5); assert.equal(n, 2);
+  bien = false; await assert.rejects(osm(50, 3, 6, 2e12)); assert.equal(n, 4);
+  await assert.rejects(osm(50, 3, 6, 2e12 + 6e5)); assert.equal(n, 4, 'no debe insistir');
+  bien = true; await osm(50, 3, 6, 2e12 + 2e6); assert.equal(n, 5);
+}
 console.log('Pruebas: todo bien');

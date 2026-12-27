@@ -56,15 +56,26 @@ export function fichasOsm(elementos, lat, lon) {
   }
   return l.sort((a, b) => a.m - b.m);
 }
-export async function osm(lat, lon, km) {
-  const q = `[out:json][timeout:18];nwr["amenity"="place_of_worship"]["denomination"~"catholic"](around:${Math.round(Math.min(Math.max(km, 2), 20) * 1000)},${lat.toFixed(4)},${lon.toFixed(4)});out center tags 300;`;
+// El servidor del mapa es gratuito y bloquea a quien repite: cada zona se recuerda una semana
+// y, si no contesta, no se vuelve a preguntar en media hora.
+const CADA = 7 * 864e5, PAUSA = 18e5;
+const almacen = { lee() { try { return JSON.parse(localStorage.getItem('bm:mapa')) || {}; } catch { return {}; } }, pon(x) { try { localStorage.setItem('bm:mapa', JSON.stringify(x)); } catch { try { localStorage.removeItem('bm:mapa'); } catch { /* sin almacenamiento */ } } } };
+export async function osm(lat, lon, km, ahora = Date.now()) {
+  const m = almacen.lee(), zonas = m.zonas || [];
+  const z = zonas.find((x) => ahora - x.t < CADA && metros(lat, lon, x.lat, x.lon) < 1500);
+  if (z) return z.l.map((x) => ({ ...x, m: metros(lat, lon, x.lat, x.lon) })).sort((a, b) => a.m - b.m);
+  if (ahora - (m.fallo || 0) < PAUSA) throw new Error('en pausa');
+  const q = `[out:json][timeout:18];nwr["amenity"="place_of_worship"]["denomination"~"catholic"](around:${km * 1000},${lat.toFixed(4)},${lon.toFixed(4)});out center tags 300;`;
   let fallo;
   for (const s of OVERPASS)
     try {
       const j = await pedir(s, { method: 'POST', body: new URLSearchParams({ data: q }) });
       if (/error|timed out/i.test(j.remark || '')) throw new Error(j.remark);
-      return fichasOsm(j.elements, lat, lon);
+      const l = fichasOsm(j.elements, lat, lon);
+      almacen.pon({ zonas: [{ lat, lon, t: ahora, l }, ...zonas.filter((x) => ahora - x.t < CADA)].slice(0, 6) });
+      return l;
     } catch (e) { fallo = e; }
+  almacen.pon({ ...m, fallo: ahora });
   throw fallo;
 }
 const VACIAS = new Set('iglesia parroquia parroquial ermita capilla santuario basilica catedral convento monasterio church parish catholic saint chiesa parrocchia eglise paroisse san santa santo sta sto de del la el los las of the y di nuestra senora'.split(' '));
