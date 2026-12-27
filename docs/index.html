@@ -1,23 +1,46 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="blanco">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#ffedf4">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Busca Misa</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Las misas más cercanas, estés donde estés.">
-<meta name="theme-color" content="#f7f4f5">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icono-180.png">
+<link rel="icon" href="./icono-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Busca Misa">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icono-180.png">
-<link rel="icon" href="./icono-192.png">
 <script>
-try{var t=localStorage.getItem('bm:tema')||'auto';document.documentElement.dataset.tema=t}catch(e){}
+// Aplica el fondo guardado antes de pintar, para que no parpadee.
+try {
+  var a = JSON.parse(localStorage.getItem('bm:ajustes') || '{}'), f = a.fondo || localStorage.getItem('bm:tema') || 'auto';
+  if (f === 'auto') f = matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'blanco';
+  document.documentElement.className = f;
+  document.documentElement.style.setProperty('--fs', (a.letra || 20) / 20);
+  document.querySelector('meta[name=theme-color]').content = { noche: '#33202a', claro: '#fae9e4', blanco: '#ffedf4' }[f];
+} catch (e) {}
 </script>
-  <script type="module" crossorigin src="./assets/index-CAl4LPJ9.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-uLNBMh_p.css">
+<style>#marca-inicial{z-index:10000;touch-action:none;-webkit-user-select:none;user-select:none;position:fixed;inset:0}#marca-inicial .centro{height:clamp(85%,var(--alto-inicial,100%),115%);place-content:center;justify-items:center;gap:18px;display:grid}@keyframes apagar-marca{to{opacity:0}}#marca-inicial.salida .centro{animation:.15s ease-out both apagar-marca}#marca-inicial.salida{opacity:0;pointer-events:none;transition:opacity .135s ease-in-out .15s}#marca-inicial svg{color:#b3265c;width:min(30vmin,150px);height:auto}#marca-inicial .marca-grande{letter-spacing:-.05em;color:#121316;font:800 min(9vmin,44px)/1.12 Manrope Variable,system-ui,sans-serif}#marca-inicial b{color:#b3265c;font-weight:inherit}html.noche #marca-inicial .marca-grande{color:#f6f5f9}html.noche #marca-inicial :is(svg,b){color:#ff9dc0}</style>
+  <script type="module" crossorigin src="./assets/index-USMmxvXK.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DFNQDPTf.css">
+<style data-arranque-esencial>
+html.blanco { --cielo:#ffedf4; --papel-inicial:#fff; background-color:var(--cielo) }
+html.claro { --cielo:#fae9e4; --papel-inicial:#f8f2e6; background-color:var(--cielo) }
+html.noche { --cielo:#33202a; --papel-inicial:#151519; background-color:var(--cielo) }
+html:is(.blanco,.claro,.noche) :is(#apertura,#marca-inicial) {
+  background:linear-gradient(to bottom, var(--cielo) calc(env(safe-area-inset-top,0px) + 14px),
+    var(--papel-inicial) calc(env(safe-area-inset-top,0px) + 100px));
+}
+</style>
 </head>
-<body><div id="app"></div></body>
+<body>
+<div id="marca-inicial" aria-label="Busca Misa"><div class="centro">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 23.500s8.500-7.300 8.500-13.900a8.500 8.500 0 0 0-17 0C3.500 16.200 12 23.500 12 23.500Z"/><circle cx="12" cy="6.100" r="2.100" fill="#e9ae3f"/><path fill="#fff" d="M7.600 9.200h8.800c0 2.600-1.400 4.200-3.500 4.600v1.700h2v1.400H9.100v-1.400h2v-1.700c-2.100-.4-3.500-2-3.500-4.600Z"/></svg>
+<div class="marca-grande">Busca <b>Misa</b></div></div></div>
+<div id="color-estado" aria-hidden="true"></div>
+<div id="root"></div>
+<script>requestAnimationFrame(function(){var i=document.getElementById('marca-inicial');if(i&&i.clientHeight)i.style.setProperty('--alto-inicial',i.clientHeight+'px')})</script>
+</body>
 </html>

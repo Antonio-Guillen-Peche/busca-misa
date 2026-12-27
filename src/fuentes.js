@@ -92,3 +92,5 @@ export function juntar(ember, mapa) {
 const nom = (j) => { const a = j.address || {}; return a.city || a.town || a.village || a.municipality || a.hamlet || a.suburb || a.county || j.name || ''; };
 export const lugares = async (q) => (await pedir('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, addressdetails: 1, 'accept-language': 'es' }), {}, 12)).map((x) => ({ lat: +x.lat, lon: +x.lon, nombre: x.name || nom(x), detalle: x.display_name }));
 export const donde = async (lat, lon) => nom(await pedir('https://nominatim.openstreetmap.org/reverse?' + new URLSearchParams({ lat: lat.toFixed(3), lon: lon.toFixed(3), format: 'jsonv2', zoom: 14, 'accept-language': 'es' }), {}, 10));
+// Al abrir una iglesia se vuelve a pedir, para tener las últimas correcciones.
+export const una = async (id, lat, lon) => { const c = await pedir(`${EMBER}/churches/${encodeURIComponent(id.slice(2))}`, {}, 12); return deEmberAFicha(c, lat ?? c.lat, lon ?? c.lng); };
