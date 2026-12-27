@@ -129,32 +129,44 @@ export function leerHoras(texto) {
 
 // ---------- Comparar fuentes y elegir ----------
 const meses = (desde, hoy) => (Date.parse(hoy) - Date.parse(desde)) / 2629800000;
-// Devuelve { horas, fuente, revisado, estado, otras, duda }. horas === null: ninguna fuente lo dice.
+const enPlazo = (x, md) => !x.d || (x.d <= x.h ? md >= x.d && md <= x.h : md >= x.d || md <= x.h);
+// Horas de ese día en lo leído de una web: [{ d, h, s }]. undefined = la web no dice nada de ese día.
+export function deWeb(t, iso, pais) {
+  const c = (t || []).filter((x) => enPlazo(x, iso.slice(5))), s = (c.find((x) => x.d) || c[0])?.s, w = diaSemana(iso);
+  if (!s) return undefined;
+  return w && pais === 'ES' && PRECEPTO_ES.includes(iso.slice(5)) ? s.f || s[0] : s[w];
+}
+// Cada fuente vota con su peso y las que dicen lo mismo suman. Lo apuntado por la persona manda siempre.
+// Una web leída por la máquina pesa poco: puede ser un aviso de Navidad o el horario de otro templo.
 export function elegir(ig, tipo, iso, mio, hoy) {
-  const w = diaSemana(iso), op = [];
+  const w = diaSemana(iso), op = [], f = fiesta(iso) && w ? 'fiesta' : null;
+  const pon = (fuente, revisado, horas, duda, peso, u) => op.push({ fuente, revisado, horas, duda, peso, u });
   if (tipo === 'mass' && mio) {
     const t = mio.sem[fiesta(iso) ? 0 : w === 0 || w === 6 ? w : 1];
-    if (t?.length) op.push({ fuente: 'mia', revisado: mio.fecha, horas: t.map((h) => ({ h })), duda: fiesta(iso) && w ? 'fiesta' : null, puntos: 1000 });
+    if (t?.length) pon('mia', mio.fecha, t.map((h) => ({ h })), f, 1000);
   }
   if (ig.ember) {
-    const e = deEmber(ig.ember.services, tipo, iso, ig.ember.texts, ig.pais);
-    if (e.horas) {
-      const v = ig.ember.lastVerifiedAt?.slice(0, 10);
-      op.push({ fuente: 'ember', revisado: v, ...e, puntos: v ? 100 - Math.max(0, meses(v, hoy)) : 40 });
+    const e = deEmber(ig.ember.services, tipo, iso, ig.ember.texts, ig.pais), v = ig.ember.lastVerifiedAt?.slice(0, 10);
+    if (e.horas) pon('ember', v, e.horas, e.duda, v ? 50 - Math.min(40, Math.max(0, meses(v, hoy))) : 20);
+  }
+  if (tipo === 'mass') {
+    if (ig.osm?.sem) {
+      const s = ig.osm.sem, t = f && s.f ? s.f : s[w], v = ig.osm.revisado;
+      if (t) pon('osm', v, t.map((h) => ({ h })), f && !s.f ? 'fiesta' : null, v ? 27 - Math.min(20, Math.max(0, meses(v, hoy))) : 8);
+    }
+    for (const [k, peso] of [['diocesis', 55], ['web', 30]]) {
+      const t = deWeb(ig[k]?.t, iso, ig.pais);
+      if (t) pon(k, null, t.map((h) => ({ h })), f, peso, ig[k].u);
     }
   }
-  if (tipo === 'mass' && ig.osm?.sem) {
-    const s = ig.osm.sem, f = fiesta(iso), t = f && s.f ? s.f : s[w];
-    // sin fecha de comprobación, un dato del mapa pesa menos que uno revisado
-    if (t) op.push({ fuente: 'osm', revisado: ig.osm.revisado, horas: t.map((h) => ({ h })), duda: f && !s.f && w ? 'fiesta' : null, puntos: ig.osm.revisado ? 90 - Math.max(0, meses(ig.osm.revisado, hoy)) : 20 });
-  }
   if (!op.length) return { horas: null, otras: [] };
-  op.sort((a, b) => b.puntos - a.puntos);
-  const [g, ...otras] = op, lista = (o) => o.horas.map((x) => x.h).join();
-  const distintas = otras.filter((o) => lista(o) !== lista(g));
-  const edad = g.revisado ? meses(g.revisado, hoy) : null;
-  const estado = distintas.length ? 'difieren' : otras.length ? 'coinciden' : edad === null ? 'sinfecha' : edad > 18 ? 'antiguo' : 'reciente';
-  return { ...g, estado, otras: distintas };
+  const grupos = new Map();
+  for (const o of op) { const k = o.horas.map((x) => x.h).join(); (grupos.get(k) || grupos.set(k, []).get(k)).push(o); }
+  const orden = [...grupos.values()].map((g) => g.sort((x, y) => y.peso - x.peso)).sort((x, y) => y.reduce((n, o) => n + o.peso, 0) - x.reduce((n, o) => n + o.peso, 0));
+  const g = orden[0], otras = orden.slice(1).flat(), jefe = g.find((x) => x.fuente === 'ember') || g[0];
+  const edad = jefe.revisado ? meses(jefe.revisado, hoy) : null;
+  const estado = g.length > 1 ? 'coinciden' : otras.length ? 'difieren' : jefe.u ? 'leida' : edad === null ? 'sinfecha' : edad > 18 ? 'antiguo' : 'reciente';
+  return { ...jefe, fuente: g[0].fuente === 'mia' ? 'mia' : jefe.fuente, estado, con: g.map((x) => x.fuente), otras };
 }
 
 // ---------- Distancias ----------

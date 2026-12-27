@@ -65,6 +65,8 @@ h1{font:810 min(calc(clamp(32px,9.6vw,46px)*(.55 + .45*var(--fs))),calc((min(100
 .semana-dias span{display:grid;place-items:center;width:min(42px,100%);aspect-ratio:1;border-radius:50%}.semana-dias [aria-pressed=true] span{background:var(--app);color:var(--sobre)}.semana-dias [aria-pressed=true] small{color:var(--app)}
 main .em-selector{margin:0}
 
+.envivo{position:relative;display:flex;align-items:center;gap:14px;margin-top:20px;padding:15px 20px 18px;border-radius:20px;background:var(--tint);color:var(--app);overflow:hidden}.envivo b{display:block;font:730 calc(15.500px*var(--fs))/1.35 var(--fu);letter-spacing:-.02em}.envivo small{display:block;margin-top:2px;color:var(--soft);font:550 calc(13.500px*var(--fs))/1.4 var(--fu)}.envivo i{position:absolute;left:0;bottom:0;height:3px;background:var(--app);border-radius:3px;transition:width .4s var(--curva)}
+
 /* ---------- Tarjetas y avisos ---------- */
 .tarjeta{display:block;width:100%;padding:22px;border-radius:24px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 6px 24px #17263e0a}
 .mejor{margin-top:20px}.mejor .tarjeta{display:flex;flex-direction:column;align-items:flex-start}
@@ -110,7 +112,9 @@ body:has(main[data-vista=plano]){overflow:hidden}body:has(main[data-vista=plano]
 body:has(main[data-vista=plano]) .leaflet-bottom{bottom:calc(76px + var(--relleno))}
 .plano-mapa{height:100%;font:inherit;background:var(--line2)}.leaflet-container{font:600 12px/1.4 var(--fu)}html.noche .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.88)}
 .leaflet-control-attribution.leaflet-control-attribution{margin:0 0 10px;padding:4px 12px;border-radius:14px 0 0 14px;background:var(--card);color:var(--soft)}.leaflet-control-attribution a{color:inherit}
-.chincheta{display:grid!important;place-items:center;border-radius:18px;background:var(--app);color:var(--sobre);border:2px solid var(--card);font:760 14px/1 var(--fu);font-variant-numeric:tabular-nums;box-shadow:0 3px 9px #0003}.chincheta.sin{background:var(--soft)}.yo{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 8px #1a73e82e}
+.pin{position:relative;width:32px;height:42px}.pin svg{display:block;width:32px;height:42px;filter:drop-shadow(0 2px 3px #0004)}.pin path{fill:var(--app);stroke:var(--card);stroke-width:2.200}.pin circle{fill:var(--card)}
+.pin span{position:absolute;top:43px;left:50%;translate:-50% 0;width:max-content;max-width:132px;text-align:center;font:740 12px/1.25 var(--fu);letter-spacing:-.01em;color:var(--ink);text-wrap:balance;text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 4px var(--card),0 0 6px var(--card);transition:opacity .2s}.pin b{display:block;color:var(--app);font-weight:800}.pin[data-lado=no] span{opacity:0;pointer-events:none}.pin[data-lado=der] span{left:34px;translate:0 -50%;top:18px;text-align:left}.pin[data-lado=izq] span{left:auto;right:34px;translate:0 -50%;top:18px;text-align:right}.pin[data-lado=arriba] span{top:auto;bottom:43px}
+.yo{border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 8px #1a73e82e}
 .va{position:absolute;z-index:500;top:14px;right:var(--edge);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--app);box-shadow:0 2px 9px #0002}
 
 /* ---------- Carga ---------- */

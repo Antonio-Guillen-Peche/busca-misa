@@ -2,11 +2,12 @@
 // No lee las webs de las diócesis: sus avisos legales piden autorización.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { educado, enlaces, espejo, lineas } from './comun.mjs';
-import { leer, paraDia } from './leer.mjs';
+import { NO_VALE, leer, paraDia } from './leer.mjs';
 import { deEmber, diaSemana, sumar } from '../src/horarios.js';
-const FUERA = /(^|\.)(archi?|dioces|bisbat|arquebisbat|arzobispad|obispad|iglesia(en|de)|iglesianavarra|esglesia|elizagipuzkoa|bizkeliza|mondonedoferrol|declausura|siguenza-|conferenciaepiscopal)|misas\.org|horariosdemisa|masstimes|facebook|instagram|twitter|x\.com|youtu|wikipedia|wikimedia|google\.(com|es)$|goo\.gl|linktr|whatsapp|artmedieval|tripadvisor|turismo|ayuntamiento/i;
+const FUERA = /(^|\.)(archi?|dioces|bisbat|arquebisbat|arzobispad|obispad|iglesia(en|de)|iglesianavarra|esglesia|elizagipuzkoa|bizkeliza|mondonedoferrol|declausura|siguenza-|conferenciaepiscopal)|misas\.org|horariosdemisa|masstimes|facebook|instagram|twitter|x\.com|youtu|wikipedia|wikimedia|google\.(com|es)$|goo\.gl|linktr|whatsapp|artmedieval|tripadvisor|turismo|ayuntamiento|calahorra\.es|monasteriodelescorial/i;
 const propia = (h) => /\.archimadrid\.es$/.test(h) && !/^(www|guiadiocesana)\./.test(h);
 const web = (c) => c.links?.find((x) => x.kind === 'website')?.url;
+const sinCodificar = (u) => { try { return decodeURIComponent(u); } catch { return u; } };
 const hoy = new Date().toISOString().slice(0, 10), fin = Date.now() + 75 * 6e4;
 const todas = (await espejo('ES')).filter((c) => c.status !== 'closed' && web(c)), usos = {}, l = [];
 for (const c of todas) try {
@@ -23,7 +24,7 @@ async function una(c) {
   let r = null, u = p.url;
   if (new URL(p.url).host.replace(/^www\./, '') !== c.h && FUERA.test(new URL(p.url).host)) return;
   // Primero la página dedicada al horario; la portada, si no la hay. En webs compartidas, solo la suya.
-  const otras = sola ? [...new Set(enlaces(p.texto, p.url).filter((x) => { const y = new URL(x.u); return y.origin === new URL(p.url).origin && !/\.(pdf|jpe?g|png|docx?)$/i.test(y.pathname) && /misas|horari|cultos|eucarist|misses/i.test(x.t + ' ' + y.pathname) && x.t.length < 60; }).map((x) => x.u))].slice(0, 3) : [];
+  const otras = sola ? [...new Set(enlaces(p.texto, p.url).filter((x) => { const y = new URL(x.u); return y.origin === new URL(p.url).origin && !NO_VALE.test(sinCodificar(x.u) + ' ' + x.t) && !/\.(pdf|jpe?g|png|docx?)$/i.test(y.pathname) && /misas|horari|cultos|eucarist|misses/i.test(x.t + ' ' + y.pathname) && x.t.length < 60; }).map((x) => x.u))].slice(0, 3) : [];
   const leidas = [];
   for (const o of otras) try { const q = await educado(o), z = leer(lineas(q.texto)); if (z) leidas.push([z, q.url]); } catch { /* sigue */ }
   const z = leer(lineas(p.texto)); if (z) leidas.push([z, p.url]);

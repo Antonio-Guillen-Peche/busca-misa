@@ -18,7 +18,7 @@ export function deEmberAFicha(c, lat, lon) {
   return {
     id: 'e:' + c.id, nombre: c.longName || c.name, lat: c.lat, lon: c.lng, m: metros(lat, lon, c.lat, c.lng),
     calle: c.address || '', pueblo: (c.city || '').replace(/^\d{4,6}\s+/, ''), region: c.region || '', pais: c.countryCode || '',
-    tz: c.timezone, tel: c.phoneE164 || '', web: enlace(w?.url), cerrada: c.status === 'closed' || c.status === 'temporarily_closed' ? c.status : '',
+    tz: c.timezone, tel: c.phoneE164 || '', sitioWeb: enlace(w?.url), cerrada: c.status === 'closed' || c.status === 'temporarily_closed' ? c.status : '',
     ember: { url: c.url, services: c.services || [], texts: c.texts || [], lastVerifiedAt: c.lastVerifiedAt || null }, osm: null,
   };
 }
@@ -50,7 +50,7 @@ export function fichasOsm(elementos, lat, lon) {
     l.push({
       id: 'o:' + e.type[0] + e.id, nombre, lat: la, lon: lo, m: metros(lat, lon, la, lo),
       calle: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(', '), pueblo: t['addr:city'] || '', region: '', pais: '', tz: '',
-      tel: (t.phone || t['contact:phone'] || '').split(';')[0].trim(), web: enlace(t.website || t['contact:website']), cerrada: '', ember: null,
+      tel: (t.phone || t['contact:phone'] || '').split(';')[0].trim(), sitioWeb: enlace(t.website || t['contact:website']), cerrada: '', ember: null,
       osm: { url: `https://www.openstreetmap.org/${e.type}/${e.id}`, crudo: t.service_times || '', sem: leerEtiqueta(t.service_times), revisado: (t['check_date:service_times'] || '').slice(0, 10) || null },
     });
   }
@@ -92,7 +92,7 @@ export function juntar(ember, mapa) {
     const g = r.find((x) => mismo(x, o));
     if (!g) r.push(o);
     else {
-      for (const k of ['calle', 'pueblo', 'tel', 'web']) g[k] ||= o[k];
+      for (const k of ['calle', 'pueblo', 'tel', 'sitioWeb']) g[k] ||= o[k];
       if (!g.osm || (!g.osm.crudo && o.osm.crudo)) g.osm = o.osm;
     }
   }

@@ -58,27 +58,33 @@ export function leer(lineas) {
       if (a && a.join() !== n.join()) choque = true; else s.s[d] = n;
     }
   };
+  // Días en una línea y horas en las siguientes: se guardan al terminar el grupo, y así una contradicción se detecta
+  const cierra = () => { if (dias?.h.length) pon(dias.d, dias.h); dias = null; };
+  let n = 0, nTemp = -9;
   for (const cruda of lineas) {
+    n++;
     let l = sinTilde(cruda);
     for (const [a, b] of CAT) l = l.replace(a, b);
-    if (l.length > 280) { dentro = 0; dias = null; continue; }
-    const titulo = EMPIEZA.test(l), otra = OTRA.test(l.replace(/adoracion nocturna/, ''));
-    if (otra && !(titulo && /^\W*(horarios?|misas?)/.test(l) && !/confesi|adoraci|despacho|rosario/.test(l))) { dentro = 0; dias = null; continue; }
-    if (/\b(dia|el)\s+\d{1,2}\s+de\b|\b20\d\d\b.*\bmisas?\b.*\bpor\b/.test(l) && !/\bal?\s+\d{1,2}\s+de\b/.test(l)) { dias = null; continue; }
-    const tt = temporada(l), g = trozos(l.replace(new RegExp(`(del?\\s+)?\\d{1,2}[ºo]?\\s+(de\\s+)?${M}(\\s+de\\s+\\d{4})?`, 'g'), ' '));
-    if (titulo) { dentro = 26; dias = null; if (!g.length && !tt) t = null; }
+    if (l.length > 280) { cierra(); dentro = 0; continue; }
+    const titulo = EMPIEZA.test(l), tt = temporada(l);
+    // La temporada puede ir encima del título: «Horario de invierno (…)» y debajo «Misas»
+    if (tt && l.length < 120 && !titulo) { cierra(); t = tt; nTemp = n; }
+    const otra = OTRA.test(l);
+    if (otra && !(titulo && /^\W*(horarios?|misas?)/.test(l) && !/confesi|adoraci|despacho|rosario/.test(l))) { cierra(); dentro = 0; continue; }
+    if (/\b(dia|el)\s+\d{1,2}\s+de\b|\b20\d\d\b.*\bmisas?\b.*\bpor\b/.test(l) && !/\bal?\s+\d{1,2}\s+de\b/.test(l)) { cierra(); continue; }
+    const g = trozos(l.replace(new RegExp(`(del?\\s+)?\\d{1,2}[ºo]?\\s+(de\\s+)?${M}(\\s+de\\s+\\d{4})?`, 'g'), ' '));
+    if (titulo) { cierra(); dentro = 26; if (tt) { t = tt; nTemp = n; } else if (!g.length && n - nTemp > 4) t = null; }
     if (!dentro) continue;
-    if (tt) { t = tt; dias = null; } else if (/\bhorario (habitual|normal|ordinario)|resto del ano/.test(l)) t = null;
+    if (/\bhorario (habitual|normal|ordinario)|resto del ano/.test(l)) { cierra(); t = null; }
     dentro--;
     for (const x of g) {
       if (x.mal || x.h.includes(null)) return null;
       if (/primer|segundo|tercer|ultimo|alterno|quincenal|excepto|salvo|menos/.test(l) && x.d.size) { if (x.h.length) return null; dias = null; continue; }
-      if (x.d.size && x.h.length) { pon(x.d, x.h); dias = null; }
-      else if (x.d.size) dias = { d: x.d, h: [] };
-      else if (x.h.length && dias) { dias.h.push(...x.h); }
+      if (x.d.size) { cierra(); if (x.h.length) pon(x.d, x.h); else dias = { d: x.d, h: [] }; }
+      else if (x.h.length && dias) dias.h.push(...x.h);
     }
-    if (dias?.h.length) { const k = dias; for (const d of k.d) if (d !== 'v') { const kk = t ? t.d + '>' + t.h : ''; const s = tem.get(kk) || tem.set(kk, { ...(t || {}), s: {} }).get(kk); s.s[d] = [...new Set([...(k.nuevo ? s.s[d] || [] : []), ...k.h])].sort(); } k.nuevo = true; }
   }
+  cierra();
   if (choque) return null;
   const r = [...tem.values()].filter((x) => x.s[0]?.length);
   if (!r.length || r.some((x) => Object.values(x.s).some((h) => h.length > 10))) return null;
@@ -86,3 +92,6 @@ export function leer(lineas) {
 }
 const enPlazo = (x, md) => !x.d || (x.d <= x.h ? md >= x.d && md <= x.h : md >= x.d || md <= x.h);
 export const paraDia = (r, iso) => { const md = iso.slice(5), c = (r || []).filter((x) => enPlazo(x, md)), y = c.find((x) => x.d) || c[0]; return y?.s; };
+
+// Páginas que hablan de horarios de unos días concretos o de otra cosa
+export const NO_VALE = /navidad|nadal|semana-?_?santa|setmana-?santa|adoracion|tarifa|visita-?cultural|\/20\d\d\/|20\d\d-20\d\d|\/event\//i;

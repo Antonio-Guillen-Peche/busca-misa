@@ -49,4 +49,14 @@ assert.deepEqual(j.map((x) => [x.nombre, x.tel, !!x.osm]), [['Parroquia de San P
   await assert.rejects(osm(50, 3, 6, 2e12 + 6e5)); assert.equal(n, 4, 'no debe insistir');
   bien = true; await osm(50, 3, 6, 2e12 + 2e6); assert.equal(n, 5);
 }
+// Voto entre fuentes
+{
+  const t = (h) => ({ u: 'https://p', t: [{ s: { 0: h } }] }), v = (x) => { const r = H.elegir({ ...ig('2026-08-09'), ...x }, 'mass', '2026-12-27', null, '2026-12-27'); return [r.horas.map((y) => y.h).join(), r.estado, r.otras.length]; };
+  assert.deepEqual(v({ web: t(['12:00']) }), ['12:00', 'coinciden', 0]);
+  assert.deepEqual(v({ web: t(['10:00']) }), ['12:00', 'difieren', 1], 'una web leída a máquina no pisa un dato reciente');
+  assert.deepEqual(v({ web: t(['10:00']), diocesis: t(['10:00']) }), ['10:00', 'coinciden', 1]);
+  assert.deepEqual(v({ web: t(['10:00']), ember: { services: casarr, texts: [], lastVerifiedAt: '2020-01-01' } }), ['10:00', 'difieren', 1]);
+  assert.deepEqual(v({ ember: null, web: t(['10:00']) }), ['10:00', 'leida', 0]);
+  assert.equal(H.deWeb([{ d: '07-01', h: '08-31', s: { 0: ['9'] } }], '2026-12-27'), undefined);
+}
 console.log('Pruebas: todo bien');
