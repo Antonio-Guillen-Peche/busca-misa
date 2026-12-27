@@ -38,9 +38,11 @@ export async function educado(url, op = {}) {
   await antes;
   try {
     if (!robots.has(o)) {
-      try { robots.set(o, reglas((await pedir(o + '/robots.txt', { seg: 10 })).texto)); } catch (e) { const no = /HTTP 5|timeout|abort/i.test(e.message); robots.set(o, () => !no); }
+      try { robots.set(o, reglas((await pedir(o + '/robots.txt', { seg: 10 })).texto)); } catch (e) { const no = /HTTP 5|timeout|abort/i.test(e.message); robots.set(o, no ? null : () => true); }
       await espera(300);
     }
+    // Si no se puede leer su robots.txt no se entra, pero no es una negativa
+    if (!robots.get(o)) throw new Error('sin respuesta');
     if (!robots.get(o)(u.pathname + u.search)) throw new Error('robots');
     return await pedir(url, op);
   } finally { setTimeout(suelta, op.pausa || 1000); }

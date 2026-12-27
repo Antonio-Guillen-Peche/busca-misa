@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ahoraEn, diaSemana, distancia, elegir, fiesta, leerHoras, margen, metros, minutos, sumar } from './horarios.js';
+import { ahoraEn, alDia, diaSemana, distancia, elegir, fiesta, leerHoras, margen, metros, minutos, sumar } from './horarios.js';
 import { cercanas, donde, juntar, lugares, osm, porNombre, una } from './fuentes.js';
 import { leerWebs, yaLeidas } from './envivo.js';
 import { Cargando, Ico, Rueda, Simbolo } from './comun.jsx';
@@ -186,7 +186,7 @@ export default function App() {
   }, [lista, dato, hoy, ahora.min, elDia, dia, sitio]);
 
   const favorita = (g) => { const ya = !!favs[g.id]; setFavs((f) => { const n = { ...f }; if (ya) delete n[g.id]; else n[g.id] = g; guarda('favs', n); return n; }); decir(ya ? 'Quitada de Guardadas' : 'Guardada'); };
-  const apuntar = (g, sem) => { setMias((m) => { const n = { ...m }; if (sem) n[g.id] = { sem, fecha: ahoraEn().dia }; else delete n[g.id]; guarda('mias', n); return n; }); decir(sem ? 'Horario guardado' : 'Horario borrado'); };
+  const apuntar = (g, sem) => { setMias((m) => { const n = { ...m }; if (sem) n[g.id] = { v: 2, sem, fecha: ahoraEn().dia }; else delete n[g.id]; guarda('mias', n); return n; }); decir(sem ? 'Horario guardado' : 'Horario borrado'); };
   const refrescar = useCallback((g) => {
     const pon = (x) => (x.id === g.id ? { ...x, ...g, m: x.m, osm: x.osm, web: x.web, diocesis: x.diocesis, sitioWeb: x.sitioWeb || g.sitioWeb } : x);
     setVistas((v) => (v[g.id] ? { ...v, [g.id]: pon(v[g.id]) } : { ...v, [g.id]: g }));
@@ -260,7 +260,7 @@ export default function App() {
       {hoja === 'aa' && <PanelAa aj={aj} aplicar={ajustar} cerrar={() => setHoja(null)} />}
       {hoja === 'editar' && enFicha && <Editor g={enFicha} mio={mias[enFicha.id]} guardar={(s) => { apuntar(enFicha, s); setHoja(null); }} cerrar={() => setHoja(null)} />}
       {hoja === 'instalar' && <Hoja titulo="Instalación" cerrar={() => setHoja(null)}><ol className="pasos"><li>Abre Busca Misa en Safari.</li><li>Toca Compartir y después «Añadir a pantalla de inicio».</li><li>Ábrela desde su icono. La primera vez, permite usar la ubicación.</li></ol><p className="em-nota">Sin conexión verás tu última búsqueda y las iglesias guardadas. Para buscar en otro sitio hace falta internet.</p><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
-      {hoja === 'fuentes' && <Hoja titulo="Cómo elige el horario" cerrar={() => setHoja(null)}><div className="explica"><p>Parte de un directorio mundial y, en el momento, lee las webs de las parroquias más cercanas y la guía de la diócesis de Madrid para contrastarlo. Las demás diócesis no permiten copiar sus datos sin autorización.</p><p>Cada fuente vota y gana lo que más pese. Una web leída por la máquina sirve para confirmar, pero no quita un dato revisado hace poco. Si el horario está en una foto o un PDF, no lo puede leer.</p><p>Lo que apuntas tú manda siempre; después, lo revisado más recientemente. Si dos fuentes no coinciden, te enseña las dos. Si no encuentra la hora, no la inventa.</p><p>En España aplica el horario de «domingos y festivos» a las fiestas de precepto cuando la parroquia lo publica así. Las fiestas locales no las conoce.</p></div><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
+      {hoja === 'fuentes' && <Hoja titulo="Cómo elige el horario" cerrar={() => setHoja(null)}><div className="explica"><p>Parte de un directorio mundial y lo contrasta con las webs de las parroquias de España, que se leen cada día. Además intenta leer en el momento las más cercanas que falten y la guía de la diócesis de Madrid; esa lectura no siempre responde. Las demás diócesis no permiten copiar sus datos sin autorización.</p><p>Cada fuente vota y gana lo que más pese. Una web leída por la máquina sirve para confirmar, pero no quita un dato revisado hace poco. Si el horario está en una foto o un PDF, no lo puede leer.</p><p>Lo que apuntas tú manda siempre; después, lo revisado más recientemente. Si dos fuentes no coinciden, te enseña las dos. Si no encuentra la hora, no la inventa.</p><p>En España aplica el horario de «domingos y festivos» a las fiestas de precepto cuando la parroquia lo publica así. Las fiestas locales no las conoce.</p></div><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
       {ver.ventana}
     </>
   );
@@ -333,7 +333,7 @@ function Fiable({ d }) {
 
 function Iglesia({ g, d, sig, tipo, ahora, hoy, elDia, abrir, fav }) {
   const paso = (x) => elDia === hoy && minutos(tipo === 'mass' ? x.h : x.fin || x.h) < ahora.min;
-  const nada = d.horas ? (d.duda === 'regla' ? 'Horas en el detalle' : `No consta ${TIPOS[tipo][1]} ${elDia === hoy ? 'hoy' : 'ese día'}`) : tipo === 'mass' && g.ember?.texts?.some((t) => /mass/.test(t.kind)) ? 'Horario en el detalle' : 'Horario no encontrado';
+  const nada = d.fuente === 'mia' ? 'Sin misa' : d.horas ? (d.duda === 'regla' ? 'Horas en el detalle' : `No consta ${TIPOS[tipo][1]} ${elDia === hoy ? 'hoy' : 'ese día'}`) : tipo === 'mass' && g.ember?.texts?.some((t) => /mass/.test(t.kind)) ? 'Horario en el detalle' : 'Horario no encontrado';
   return (
     <li><button onClick={abrir}>
       <span className="cuerpo">
@@ -429,16 +429,32 @@ function Ficha({ id, g, sitio, dato, mio, fav, favorita, refrescar, editar }) {
   );
 }
 
+const CASILLAS = [[1, 'Lunes'], [2, 'Martes'], [3, 'Miércoles'], [4, 'Jueves'], [5, 'Viernes'], [6, 'Sábado'], [0, 'Domingo'], ['f', 'Festivos']];
 function Editor({ g, mio, guardar, cerrar }) {
-  const [v, setV] = useState([1, 6, 0].map((d) => mio?.sem[d]?.join(', ') || '')), [mal, setMal] = useState('');
+  // Cada día: sus horas, «sin misa» (no) o en blanco
+  const [v, setV] = useState(() => { const s = alDia(mio)?.sem || {}; return Object.fromEntries(CASILLAS.map(([d]) => [d, { t: s[d]?.join(', ') || '', no: s[d]?.length === 0 }])); }), [mal, setMal] = useState(null);
+  const pon = (d, x) => { setMal(null); setV((a) => ({ ...a, [d]: x })); };
   const envia = (e) => {
     e.preventDefault();
-    const h = v.map(leerHoras);
-    if (h.some((x) => !x)) return setMal('Escribe las horas así: 9:00, 19:30');
-    if (!h.some((x) => x.length)) return setMal('Pon al menos una hora.');
-    guardar({ 1: h[0], 6: h[1], 0: h[2] });
+    const s = {};
+    for (const [d, n] of CASILLAS) {
+      if (v[d].no) { s[d] = []; continue; }
+      const h = leerHoras(v[d].t);
+      if (!h) { document.getElementById('h' + d)?.focus(); return setMal([d, `Revisa ${n.toLowerCase()}: escribe las horas así, 9:00, 19:30`]); }
+      if (h.length) s[d] = h;
+    }
+    if (!Object.keys(s).length) return setMal([1, 'Rellena al menos un día.']);
+    guardar(s);
   };
-  return <Hoja titulo="Apuntar el horario" cerrar={cerrar}><form className="editor" onSubmit={envia}><p className="em-nota">{g.nombre}</p>{['Lunes a viernes', 'Sábados', 'Domingos y festivos'].map((t, i) => <label key={t} htmlFor={'h' + i}>{t}<input id={'h' + i} autoComplete="off" value={v[i]} placeholder="9:00, 19:30" onChange={(e) => { setMal(''); setV(v.map((x, j) => (j === i ? e.target.value : x))); }} /></label>)}<p className={'em-nota' + (mal ? ' mal' : '')} role={mal ? 'alert' : undefined}>{mal || 'Lo que dejes en blanco se completa con las demás fuentes.'}</p><button className="em-principal">Guardar</button>{mio && <button type="button" className="borrar" onClick={() => guardar(null)}>Borrar mi horario</button>}</form></Hoja>;
+  const repite = v[1].t.trim() || v[1].no;
+  return <Hoja titulo="Apuntar el horario" cerrar={cerrar}><form className="editor" onSubmit={envia}><p className="em-nota">{g.nombre}</p>
+    {CASILLAS.map(([d, n]) => <div className="dia" key={d}>
+      <label htmlFor={'h' + d}>{n}</label>
+      <input id={'h' + d} autoComplete="off" value={v[d].no ? '' : v[d].t} disabled={v[d].no} aria-invalid={mal?.[0] === d || undefined} placeholder={v[d].no ? 'No hay misa' : '9:00, 19:30'} onChange={(e) => pon(d, { t: e.target.value, no: false })} />
+      <button type="button" className="sin" aria-pressed={v[d].no} aria-label={`${n}: sin misa`} onClick={() => pon(d, { ...v[d], no: !v[d].no })}>Sin misa</button>
+      {d === 1 && repite && <button type="button" className="borrar copia" onClick={() => { setMal(null); setV((a) => ({ ...a, 2: a[1], 3: a[1], 4: a[1], 5: a[1] })); }}>Repetir hasta el viernes</button>}
+    </div>)}
+    <p className={'em-nota' + (mal ? ' mal' : '')} role={mal ? 'alert' : undefined}>{mal?.[1] || 'Los días en blanco se completan con las demás fuentes.'}</p><button className="em-principal">Guardar</button>{mio && <button type="button" className="borrar" onClick={() => guardar(null)}>Borrar mi horario</button>}</form></Hoja>;
 }
 
 // La misma hoja «Aa» de las demás apps, con lo que aquí hace falta: letra y fondo.

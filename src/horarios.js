@@ -138,12 +138,21 @@ export function deWeb(t, iso, pais) {
 }
 // Cada fuente vota con su peso y las que dicen lo mismo suman. Lo apuntado por la persona manda siempre.
 // Una web leída por la máquina pesa poco: puede ser un aviso de Navidad o el horario de otro templo.
+// Lo apuntado: { 1..6, 0, f }. Lista vacía = ese día no hay misa; sin poner = no se sabe.
+// Antes solo había tres casillas (1 = lunes a viernes, 6, 0 = domingos y festivos) y vacío era «no se sabe».
+export function alDia(mio) {
+  if (!mio || mio.v) return mio;
+  const s = {}, p = (d, h) => { if (h?.length) s[d] = h; };
+  for (const d of [1, 2, 3, 4, 5]) p(d, mio.sem[1]);
+  p(6, mio.sem[6]); p(0, mio.sem[0]); p('f', mio.sem[0]);
+  return { ...mio, v: 2, sem: s };
+}
 export function elegir(ig, tipo, iso, mio, hoy) {
   const w = diaSemana(iso), op = [], f = fiesta(iso) && w ? 'fiesta' : null;
   const pon = (fuente, revisado, horas, duda, peso, u) => op.push({ fuente, revisado, horas, duda, peso, u });
   if (tipo === 'mass' && mio) {
-    const t = mio.sem[fiesta(iso) ? 0 : w === 0 || w === 6 ? w : 1];
-    if (t?.length) pon('mia', mio.fecha, t.map((h) => ({ h })), f, 1000);
+    const t = alDia(mio).sem[f ? 'f' : w];
+    if (t) pon('mia', mio.fecha, t.map((h) => ({ h })), null, 1000);
   }
   if (ig.ember) {
     const e = deEmber(ig.ember.services, tipo, iso, ig.ember.texts, ig.pais), v = ig.ember.lastVerifiedAt?.slice(0, 10);

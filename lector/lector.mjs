@@ -1,6 +1,6 @@
 // Recorre las webs propias de las parroquias y guarda su horario por zonas en datos/es/.
 // No lee las webs de las diócesis: sus avisos legales piden autorización.
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { educado, enlaces, espejo, lineas } from './comun.mjs';
 import { NO_VALE, leer, paraDia } from './leer.mjs';
 import { deEmber, diaSemana, sumar } from '../src/horarios.js';
@@ -15,12 +15,12 @@ for (const c of todas) try {
   if (!/^https?:$/.test(u.protocol) || (FUERA.test(h) && !propia(h) && h !== 'sites.google.com')) continue;
   c.u = u.href; c.h = h; (usos[h] ||= []).push(c); l.push(c);
 } catch { /* dirección mala */ }
-const n = { iglesias: todas.length, propias: l.length, visitadas: 0, fallo: 0, robots: 0, sinHorario: 0, leidas: 0, igualDom: 0, distintoDom: 0, sinCotejo: 0 }, res = {}, dif = [], igual = [];
+const n = { iglesias: todas.length, propias: l.length, visitadas: 0, fallo: 0, robots: 0, sinHorario: 0, leidas: 0, igualDom: 0, distintoDom: 0, sinCotejo: 0 }, res = {}, dif = [], caidas = new Set();
 async function una(c) {
   const sola = usos[c.h].length === 1;
   if (!sola && usos[c.h].filter((x) => x.u === c.u).length > 1) return;
   let p;
-  try { p = await educado(c.u); n.visitadas++; } catch (e) { if (e.message === 'robots') n.robots++; else n.fallo++; return; }
+  try { p = await educado(c.u); n.visitadas++; } catch (e) { if (e.message === 'robots') n.robots++; else { n.fallo++; caidas.add(c.id); } return; }
   let r = null, u = p.url;
   if (new URL(p.url).host.replace(/^www\./, '') !== c.h && FUERA.test(new URL(p.url).host)) return;
   // Primero la página dedicada al horario; la portada, si no la hay. En webs compartidas, solo la suya.
@@ -49,6 +49,9 @@ await Promise.all(Array.from({ length: 60 }, async () => { while (cola.length &&
 rmSync('datos', { recursive: true, force: true }); mkdirSync('datos/es', { recursive: true });
 const zonas = {};
 for (const [id, { c, v }] of Object.entries(res)) (zonas[`${Math.floor(c.lat)}_${Math.floor(c.lng)}`] ||= {})[id] = v;
+// Las webs que hoy no contestan conservan lo leído hace menos de 45 días
+n.conservadas = 0;
+if (existsSync('previo/datos/es')) for (const a of readdirSync('previo/datos/es')) for (const [id, v] of Object.entries(JSON.parse(readFileSync('previo/datos/es/' + a, 'utf8')))) if (caidas.has(id) && !res[id] && Date.parse(hoy) - Date.parse(v.f) < 45 * 864e5) { (zonas[a.replace('.json', '')] ||= {})[id] = v; n.conservadas++; }
 for (const [k, v] of Object.entries(zonas)) writeFileSync(`datos/es/${k}.json`, JSON.stringify(v));
 writeFileSync('datos/resumen.json', JSON.stringify({ fecha: hoy, ...n, zonas: Object.keys(zonas).length }, null, 1));
 writeFileSync('datos/diferencias.txt', dif.sort().join('\n'));

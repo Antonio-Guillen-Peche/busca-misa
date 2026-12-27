@@ -17,7 +17,10 @@ const anota = (id, v) => { const m = lee('webs'); m[id] = { ...m[id], ...v }; co
 
 const usos = [];
 let formato = true;
+// El lector público rechaza a algunas redes (401 o 403): entonces no se insiste durante un rato
+let cerrado = 0;
 async function pagina(url, seg = 22) {
+  if (Date.now() - cerrado < 6e5) throw new Error('cupo');
   const ya = Date.now();
   while (usos.length && ya - usos[0] > 60000) usos.shift();
   if (usos.length >= 19) throw new Error('cupo');
@@ -31,6 +34,7 @@ async function pagina(url, seg = 22) {
       r = await fetch(LECTOR + url, { signal: c.signal });
     }
     if (r.status === 429) { for (let i = usos.length; i < 19; i++) usos.push(ya); throw new Error('cupo'); }
+    if (r.status === 401 || r.status === 403) { cerrado = Date.now(); throw new Error('cupo'); }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return deTexto(await r.text(), url);
   } finally { clearTimeout(t); }
@@ -45,10 +49,10 @@ export function dedicadas(e, url) {
   const o = new URL(url).host.replace(/^www\./, '');
   return [...new Set(e.filter((x) => { try { const y = new URL(x.u); return y.host.replace(/^www\./, '') === o && !/\.(pdf|jpe?g|png|docx?)$/i.test(y.pathname) && x.t.length < 60 && /misas|horari|cultos|eucarist|misses/i.test(x.t + ' ' + y.pathname) && !NO_VALE.test(claro(x.u) + ' ' + x.t); } catch { return false; } }).map((x) => x.u.split('#')[0]))].filter((u) => u.replace(/\/$/, '') !== url.replace(/\/$/, ''));
 }
-async function leerParroquia(url, directa) {
+async function leerParroquia(url) {
   const p = await pagina(url), en = [];
   if (!NO_VALE.test(claro(url))) { const z = leer(p.l); if (z) en.push({ u: url, t: z }); }
-  if (!directa) for (const o of dedicadas(p.e, url).slice(0, 1)) try { const z = leer((await pagina(o)).l); if (z) en.unshift({ u: o, t: z }); } catch (e) { if (e.message === 'cupo') throw e; }
+  for (const o of dedicadas(p.e, url).slice(0, 1)) try { const z = leer((await pagina(o)).l); if (z) en.unshift({ u: o, t: z }); } catch (e) { if (e.message === 'cupo') throw e; }
   // Si la portada y la página de horarios se contradicen, no nos fiamos de ninguna
   const d = (x) => JSON.stringify(paraDia(x.t, new Date().toISOString().slice(0, 10))?.[0] || x.t);
   return en.length && new Set(en.map(d)).size === 1 ? en[0] : null;
@@ -70,13 +74,14 @@ export function yaLeidas(l) {
 }
 export async function leerWebs(l, sitio, vale, avisa) {
   const m = lee('webs'), cerca = l.filter((g) => g.id.startsWith('e:')).slice(0, 40), frescas = (g, k) => m[g.id]?.[k + 'T'] && Date.now() - m[g.id][k + 'T'] < DIA;
-  // Direcciones exactas que ya encontró el lector semanal
+  // Horarios que nuestro lector sacó de las webs de las parroquias (se renuevan cada día): salen al instante
   const saben = {};
   if (cerca.some((g) => g.pais === 'ES')) {
-    const z = new Set(cerca.slice(0, 20).map((g) => `${Math.floor(g.lat)}_${Math.floor(g.lon)}`));
-    await Promise.all([...z].slice(0, 4).map(async (k) => { try { const r = await fetch(DATOS + k + '.json'); if (r.ok) Object.assign(saben, await r.json()); } catch { /* sin datos previos */ } }));
+    const z = new Set(l.map((g) => `${Math.floor(g.lat)}_${Math.floor(g.lon)}`));
+    await Promise.all([...z].slice(0, 6).map(async (k) => { try { const r = await fetch(DATOS + k + '.json'); if (r.ok) Object.assign(saben, await r.json()); } catch { /* sin datos previos */ } }));
   }
   if (!vale()) return;
+  for (const g of l) { const s = saben[g.id.slice(2)]; if (s?.t && g.id.startsWith('e:')) avisa(0, 1, g.id, { web: { u: s.u, t: s.t, f: s.f } }); }
   const usosWeb = {}, host = (g) => { try { return new URL(g.sitioWeb).host.replace(/^www\./, ''); } catch { return ''; } };
   for (const g of l) if (g.sitioWeb) usosWeb[g.sitioWeb] = (usosWeb[g.sitioWeb] || 0) + 1;
   const tareas = [];
@@ -90,7 +95,7 @@ export async function leerWebs(l, sitio, vale, avisa) {
     const d = guia.find((x) => metros(x.lat, x.lon, g.lat, g.lon) < 250 && mismo(x, g));
     if (d && !frescas(g, 'diocesis')) { coste++; tareas.push(async () => { const t = fichaMadrid((await pagina(d.u)).t); return ['diocesis', t && { u: d.u, t }]; }); tareas[tareas.length - 1].g = g; }
     const s = saben[g.id.slice(2)], h = host(g), propia = h && (!FUERA.test(h) || (/\.archimadrid\.es$/.test(h) && !/^guiadiocesana/.test(h))) && usosWeb[g.sitioWeb] === 1;
-    if ((s || propia) && !frescas(g, 'web')) { coste += s ? 1 : 2; const f = async () => ['web', await leerParroquia(s ? s.u : g.sitioWeb, !!s)]; f.g = g; tareas.push(f); }
+    if (!s && propia && !frescas(g, 'web')) { coste += 2; const f = async () => ['web', await leerParroquia(g.sitioWeb)]; f.g = g; tareas.push(f); }
   }
   let hechas = 0, cupo = false;
   const de = tareas.length;

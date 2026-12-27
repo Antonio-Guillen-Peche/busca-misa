@@ -32,6 +32,12 @@ assert.deepEqual(e('2026-08-09'), ['ember', 'reciente']); assert.deepEqual(e('20
 assert.deepEqual(e('2026-08-09', { 0: ['12:00'] }), ['ember', 'coinciden']); assert.deepEqual(e('2026-08-09', { 0: ['11:00'] }), ['ember', 'difieren']);
 assert.deepEqual(e('2020-01-01', { 0: ['11:00'] }, '2026-12-01'), ['osm', 'difieren']);
 assert.equal(H.elegir(ig('2026-08-09'), 'mass', '2026-12-27', { fecha: '2026-12-01', sem: { 0: ['13:00'] } }, '2026-12-27').fuente, 'mia');
+{ const m = { v: 2, fecha: '2026-12-01', sem: { 1: [], 2: ['19:00'], f: ['12:00'] } }, e = (iso, x = m) => H.elegir(ig('2026-08-09'), 'mass', iso, x, '2026-12-27');
+  assert.deepEqual([e('2027-01-11').fuente, e('2027-01-11').horas], ['mia', []]); // lunes sin misa
+  assert.deepEqual(e('2027-01-12').horas, [{ h: '19:00' }]); assert.notEqual(e('2027-01-13').fuente, 'mia'); // miércoles en blanco
+  assert.deepEqual(e('2027-01-06').horas, [{ h: '12:00' }]); // Epifanía
+  const v = { fecha: '2026-12-01', sem: { 1: ['08:00'], 6: [], 0: ['11:00'] } }; // apuntado con la versión anterior
+  assert.deepEqual([e('2027-01-14', v).horas, e('2027-01-06', v).horas], [[{ h: '08:00' }], [{ h: '11:00' }]]); assert.notEqual(e('2027-01-16', v).fuente, 'mia'); }
 assert.equal(H.elegir({ osm: { sem: null } }, 'mass', '2026-12-27', null, '2026-12-27').horas, null);
 // Unión de fichas
 const em = [deEmberAFicha({ id: 'x', name: 'San Pedro', longName: 'Parroquia de San Pedro', lat: 40, lng: -3, city: '28977 Casarrubuelos', services: [], url: 'https://e' }, 40, -3)];
