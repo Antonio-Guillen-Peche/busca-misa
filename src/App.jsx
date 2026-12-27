@@ -270,7 +270,7 @@ export default function App() {
 const Nota = ({ children }) => <p className="nota"><Ico n="ojo" /><span>{children}</span></p>;
 // El titular se ajusta a su palabra más larga: nunca la parte ni se sale.
 const Titular = ({ children, hueco = 0 }) => <h1 style={{ '--l': Math.max(1, ...String(children).split(/[\s-]+/).map((x) => x.length)), '--h': hueco + 'px' }}>{children}</h1>;
-const Creditos = () => <p className="creditos">Horarios: <a href="https://ember.dpgu.me/app/" target="_blank" rel="noreferrer">Ember</a> · Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></p>;
+const Creditos = () => <p className="creditos">Horarios: <a href="https://ember.dpgu.me/app/" target="_blank" rel="noreferrer">Ember</a> · Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Lugares: <a href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a></p>;
 const Vacio = ({ n, t, p, b, al }) => <section className="vacio"><span className="redondel"><Ico n={n} /></span><h1>{t}</h1><p>{p}</p>{b && <button className="principal" onClick={al}><span>{b}</span><Ico n="flecha" /></button>}</section>;
 const Bienvenida = ({ localizar, escribir }) => (
   <section className="bienvenida">
@@ -369,7 +369,7 @@ function Buscar({ sitio, localizar, elegir: el, iglesia }) {
     setVa(true); setR(null);
     const [l, i] = await Promise.allSettled([lugares(t), porNombre(t, sitio?.lat, sitio?.lon)]);
     if (yo !== n.current) return;
-    setR({ l: l.value || [], i: i.value || [], mal: l.status === 'rejected' && i.status === 'rejected' }); setVa(false);
+    setR({ l: l.value || [], i: i.value || [], mal: l.status === 'rejected' }); setVa(false);
   };
   const Op = ({ n: ic, t, s, al }) => <li><button onClick={al}><Ico n={ic} /><span><b>{t}</b>{s && <small>{s}</small>}</span><Ico n="der" /></button></li>;
   return (
@@ -380,7 +380,7 @@ function Buscar({ sitio, localizar, elegir: el, iglesia }) {
       {!r && !va && <ul className="accesos"><Op n="aqui" t="Mi ubicación" s="Las iglesias que tienes alrededor" al={localizar} />{rec.map((s) => <Op key={s.nombre + s.lat} n="cerca" t={s.nombre} s={s.detalle} al={() => ir(s)} />)}</ul>}
       {r?.l.length > 0 && <><h2 className="lh">Lugares</h2><ul className="accesos">{r.l.map((s, i) => <Op key={i} n="cerca" t={s.nombre} s={s.detalle} al={() => ir(s)} />)}</ul></>}
       {r?.i.length > 0 && <><h2 className="lh">Iglesias</h2><ul className="accesos">{r.i.map((g) => <Op key={g.id} n="marca" t={g.nombre} s={[g.pueblo, g.region].filter(Boolean).join(', ')} al={() => iglesia(g)} />)}</ul><Creditos /></>}
-      {r && !r.l.length && !r.i.length && <p className="gris">{r.mal ? 'No he podido buscar. Comprueba la conexión e inténtalo otra vez.' : 'No encuentro ese lugar. Prueba con el nombre completo o añade el país.'}</p>}
+      {r && !r.l.length && !r.i.length && <p className="gris">{r.mal ? 'El buscador de lugares no ha contestado. Inténtalo dentro de un momento o escribe solo el nombre del pueblo o la ciudad.' : 'No encuentro ese lugar. Prueba con el nombre completo o añade el país.'}</p>}
     </>
   );
 }

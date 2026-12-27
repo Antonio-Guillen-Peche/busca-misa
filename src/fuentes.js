@@ -101,7 +101,18 @@ export function juntar(ember, mapa) {
 
 // ---------- Lugares ----------
 const nom = (j) => { const a = j.address || {}; return a.city || a.town || a.village || a.municipality || a.hamlet || a.suburb || a.county || j.name || ''; };
-export const lugares = async (q) => (await pedir('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, addressdetails: 1, 'accept-language': 'es' }), {}, 12)).map((x) => ({ lat: +x.lat, lon: +x.lon, nombre: x.name || nom(x), detalle: x.display_name }));
+const lugaresOsm = async (q) => (await pedir('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, addressdetails: 1, 'accept-language': 'es' }), {}, 12)).map((x) => ({ lat: +x.lat, lon: +x.lon, nombre: x.name || nom(x), detalle: x.display_name }));
+// Si el buscador de OpenStreetMap no contesta, se pregunta a GeoNames (por Open-Meteo): solo tiene pueblos y ciudades, y busca por el nombre a secas.
+const llano = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const lugaresGeo = async (q) => {
+  const [n, ...resto] = q.split(',').map((x) => x.trim()).filter(Boolean);
+  const l = ((await pedir('https://geocoding-api.open-meteo.com/v1/search?' + new URLSearchParams({ name: n, count: 10, language: 'es', format: 'json' }), {}, 10)).results || [])
+    .map((x) => ({ lat: x.latitude, lon: x.longitude, nombre: x.name, detalle: [...new Set([x.admin2, x.admin1, x.country].filter(Boolean))].join(', ') }))
+    .filter((x) => resto.every((r) => llano(x.detalle).includes(llano(r))));
+  if (!l.length) throw new Error('sin respuesta');
+  return l.slice(0, 5);
+};
+export const lugares = (q) => lugaresOsm(q).catch(() => lugaresGeo(q));
 export const donde = async (lat, lon) => nom(await pedir('https://nominatim.openstreetmap.org/reverse?' + new URLSearchParams({ lat: lat.toFixed(3), lon: lon.toFixed(3), format: 'jsonv2', zoom: 14, 'accept-language': 'es' }), {}, 10));
 // Al abrir una iglesia se vuelve a pedir, para tener las últimas correcciones.
 export const una = async (id, lat, lon) => { const c = await pedir(`${EMBER}/churches/${encodeURIComponent(id.slice(2))}`, {}, 12); return deEmberAFicha(c, lat ?? c.lat, lon ?? c.lng); };
