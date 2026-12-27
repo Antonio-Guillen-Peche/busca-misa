@@ -77,6 +77,7 @@ export async function leerWebs(l, sitio, vale, avisa) {
   // Horarios que nuestro lector sacó de las webs de las parroquias (se renuevan cada día): salen al instante
   const saben = {};
   if (cerca.some((g) => g.pais === 'ES')) {
+    avisa(0, 1);
     const z = new Set(l.map((g) => `${Math.floor(g.lat)}_${Math.floor(g.lon)}`));
     await Promise.all([...z].slice(0, 6).map(async (k) => { try { const r = await fetch(DATOS + k + '.json'); if (r.ok) Object.assign(saben, await r.json()); } catch { /* sin datos previos */ } }));
   }
