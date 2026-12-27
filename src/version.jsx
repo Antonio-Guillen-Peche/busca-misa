@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hoja } from './menus/Menus.tsx';
 import { Ico, Rueda } from './comun.jsx';
-export const VERSION = '1.3.2';
+export const VERSION = '1.4.0';
 // La versión nueva se descarga en segundo plano y se instala cuando la persona lo acepta.
 export function useVersion() {
   const [e, setE] = useState('buscando'), [ve, setVe] = useState(false), reg = useRef(null), aplica = useRef(false);

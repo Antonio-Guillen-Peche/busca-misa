@@ -1,0 +1,1 @@
+{ "name": "busca-misa-lector", "private": true, "type": "module", "scripts": { "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "^4" } }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as H from '../src/horarios.js';
-import { fichasOsm, juntar, deEmberAFicha } from '../src/fuentes.js';
+import { fichasOsm, juntar, deEmberAFicha, mismo, parecido } from '../src/fuentes.js';
+import { repartir } from '../src/envivo.js';
 const S = (kind, rrule, startTime, x = {}) => ({ kind, rrule: 'FREQ=' + rrule, startTime, ...x });
 const h = (s, iso, t, p = 'ES') => { const r = H.deEmber(s, 'mass', iso, t && [{ kind: 'mass_times', rawText: t }], p); return (r.horas || []).map((x) => x.h).join() + (r.duda ? '?' + r.duda : ''); };
 // Datos reales de Ember, 27 dic 2026. Cada caso se contrasta con el texto que publica la parroquia.
@@ -65,4 +66,11 @@ assert.deepEqual(j.map((x) => [x.nombre, x.tel, !!x.osm]), [['Parroquia de San P
   assert.deepEqual(v({ ember: null, web: t(['10:00']) }), ['10:00', 'leida', 0]);
   assert.equal(H.deWeb([{ d: '07-01', h: '08-31', s: { 0: ['9'] } }], '2026-12-27'), undefined);
 }
+{ const P = (nombre, m = 0) => ({ id: nombre, nombre, lat: 40.47 + m / 111320, lon: -3.65 }), G = P('Santa María de Cervellón');
+  assert.equal(parecido(G, P('Convento Religiosas Siervas de María', 100)), 0);
+  assert.equal(parecido(P('Santa María la Real de la Almudena'), P('Catedral de Santa María la Real de la Almudena', 30)), 0);
+  assert.equal(parecido(G, P('Parroquia de Santa María del Parque', 150)), 0);
+  assert.ok(parecido(G, P('Parroquia Santa María de Cervellón', 120)) && parecido(P('San Antonio de las Cárcavas'), P('Parroquia San Antonio de las Cárcavas/ Valdebebas', 90)) && parecido(P('San José'), P('Parroquia San José', 100)));
+  assert.equal(repartir([G], [P('Parroquia Santa María de Cervellón', 90), P('Santa María de Cervellón. Salón', 10)]).size, 1);
+  assert.equal(mismo(P('Capilla de las Siervas de María'), P('Parroquia Santa María del Bosque', 120)), false); }
 console.log('Pruebas: todo bien');

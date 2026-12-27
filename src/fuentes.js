@@ -80,11 +80,24 @@ export async function osm(lat, lon, km, ahora = Date.now()) {
 }
 const VACIAS = new Set('iglesia parroquia parroquial ermita capilla santuario basilica catedral convento monasterio church parish catholic saint chiesa parrocchia eglise paroisse san santa santo sta sto de del la el los las of the y di nuestra senora'.split(' '));
 const palabras = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x && !VACIAS.has(x));
+// Un convento o una capilla no es la parroquia de al lado aunque compartan nombre
+const CLASE = /\b(conven|monast|capilla|oratori|catedral|cripta|colegi|residen|hospital|clinica|ermita|hermandad|cofradia|sierv|religios|hermanas|misioner|carmelit|clarisas|universi|tanatori|cementeri)/g;
+const clase = (s) => [...new Set(s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(CLASE) || [])].sort().join();
+const COMUN = new Set(['maria', 'jesus', 'cristo', 'virgen', 'senor', 'madrid', 'jose', 'juan', 'pedro']);
 export function mismo(a, b) {
   const d = metros(a.lat, a.lon, b.lat, b.lon);
-  if (d > 250) return false;
+  if (d > 250 || (d > 40 && clase(a.nombre) !== clase(b.nombre))) return false;
   const p = palabras(a.nombre), q = palabras(b.nombre);
   return p.some((x) => q.includes(x)) || (d < 40 && (!p.length || !q.length));
+}
+// Para la guía diocesana se exige más: 0 = no es la misma parroquia; cuanto mayor, más se parecen
+export function parecido(a, b) {
+  const d = metros(a.lat, a.lon, b.lat, b.lon), p = [...new Set(palabras(a.nombre))], q = [...new Set(palabras(b.nombre))];
+  if (d > 250 || clase(a.nombre) !== clase(b.nombre)) return 0;
+  const c = p.filter((x) => q.includes(x)), m = c.length / Math.min(p.length, q.length || 1);
+  if (!c.length || m < 0.6 || (d > 80 && Math.min(p.length, q.length) !== c.length && c.every((x) => COMUN.has(x)))) return 0;
+  if (d > 80 && c.every((x) => COMUN.has(x)) && p.length !== q.length) return 0;
+  return c.length / new Set([...p, ...q]).size + (1 - d / 250) / 10;
 }
 export function juntar(ember, mapa) {
   const r = ember.map((x) => ({ ...x }));
