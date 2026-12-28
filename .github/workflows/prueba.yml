@@ -1,0 +1,11 @@
+name: Prueba en navegador real
+on: { push: { branches: [lector-prueba] } }
+permissions: { contents: read }
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save --ignore-scripts playwright-core@latest 2>&1 | tail -5
+      - run: node prueba.mjs

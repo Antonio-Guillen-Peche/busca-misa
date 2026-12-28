@@ -78,7 +78,7 @@ export async function osm(lat, lon, km, ahora = Date.now()) {
   almacen.pon({ ...m, fallo: ahora });
   throw fallo;
 }
-const VACIAS = new Set('iglesia parroquia parroquial ermita capilla santuario basilica catedral convento monasterio church parish catholic saint chiesa parrocchia eglise paroisse san santa santo sta sto de del la el los las of the y di nuestra senora'.split(' '));
+const VACIAS = new Set('iglesia parroquia parroquial ermita capilla santuario basilica catedral convento monasterio church parish catholic saint chiesa parrocchia eglise paroisse san santa santo sta sto de del la el los las of the y di nuestra senora ntra sra ns nª sª apostol apostoles martir protomartir obispo templo parroquial'.split(' '));
 const palabras = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x && !VACIAS.has(x));
 // Un convento o una capilla no es la parroquia de al lado aunque compartan nombre
 const CLASE = /\b(conven|monast|capilla|oratori|catedral|cripta|colegi|residen|hospital|clinica|ermita|hermandad|cofradia|sierv|religios|hermanas|misioner|carmelit|clarisas|universi|tanatori|cementeri)/g;
@@ -98,6 +98,14 @@ export function parecido(a, b) {
   if (!c.length || m < 0.6 || (d > 80 && Math.min(p.length, q.length) !== c.length && c.every((x) => COMUN.has(x)))) return 0;
   if (d > 80 && c.every((x) => COMUN.has(x)) && p.length !== q.length) return 0;
   return c.length / new Set([...p, ...q]).size + (1 - d / 250) / 10;
+}
+// Cuando la ficha no trae posición: mismo pueblo y mismo nombre
+const lugares1 = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^\d{4,6}\s+/, '').split(/\s+y\s+|,|\//).map((x) => x.trim()).filter(Boolean);
+export function mismoPueblo(f, g) {
+  const a = lugares1(f.lugar), b = lugares1(g.pueblo || '');
+  if (!b.some((x) => a.includes(x)) || clase(f.nombre) !== clase(g.nombre)) return 0;
+  const p = [...new Set(palabras(f.nombre))], q = [...new Set(palabras(g.nombre))].filter((x) => !b.includes(x)), c = p.filter((x) => q.includes(x)), m = Math.min(p.length, q.length);
+  return m && c.length === m ? c.length / new Set([...p, ...q]).size : 0;
 }
 export function juntar(ember, mapa) {
   const r = ember.map((x) => ({ ...x }));

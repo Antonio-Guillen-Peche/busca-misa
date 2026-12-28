@@ -3,13 +3,25 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { educado, enlaces, espejo, lineas } from './comun.mjs';
 import { NO_VALE, leer, paraDia } from './leer.mjs';
+import { GETAFE, getafe } from './diocesis.mjs';
+import { mismoPueblo } from '../src/fuentes.js';
+import { repartir } from '../src/envivo.js';
 import { deEmber, diaSemana, sumar } from '../src/horarios.js';
 const FUERA = /(^|\.)(archi?|dioces|bisbat|arquebisbat|arzobispad|obispad|iglesia(en|de)|iglesianavarra|esglesia|elizagipuzkoa|bizkeliza|mondonedoferrol|declausura|siguenza-|conferenciaepiscopal)|misas\.org|horariosdemisa|masstimes|facebook|instagram|twitter|x\.com|youtu|wikipedia|wikimedia|google\.(com|es)$|goo\.gl|linktr|whatsapp|artmedieval|tripadvisor|turismo|ayuntamiento|calahorra\.es|monasteriodelescorial/i;
 const propia = (h) => /\.archimadrid\.es$/.test(h) && !/^(www|guiadiocesana)\./.test(h);
 const web = (c) => c.links?.find((x) => x.kind === 'website')?.url;
 const sinCodificar = (u) => { try { return decodeURIComponent(u); } catch { return u; } };
 const hoy = new Date().toISOString().slice(0, 10), fin = Date.now() + 75 * 6e4;
-const todas = (await espejo('ES')).filter((c) => c.status !== 'closed' && web(c)), usos = {}, l = [];
+const ES = (await espejo('ES')).filter((c) => c.status !== 'closed');
+// Parroquias de Getafe sin web en el directorio: la dirección sale de la lista de su diócesis
+try {
+  const suyas = ES.filter((c) => c.lat > 39.9 && c.lat < 40.5 && c.lng > -4.6 && c.lng < -3), id = new Map(suyas.map((c) => [c.id, c]));
+  const r = repartir(getafe((await educado(GETAFE)).texto), suyas.map((c) => ({ id: c.id, nombre: c.name, pueblo: c.city || '' })), mismoPueblo);
+  let k = 0;
+  for (const [i, f] of r) { const c = id.get(i); if (!web(c) || FUERA.test(new URL(web(c)).host)) { c.links = [{ kind: 'website', url: f.u }]; k++; } }
+  console.log('Getafe: webs añadidas', k);
+} catch (e) { console.log('Getafe', e.message); }
+const todas = ES.filter(web), usos = {}, l = [];
 for (const c of todas) try {
   const u = new URL(web(c)), h = u.host.replace(/^www\./, '');
   if (!/^https?:$/.test(u.protocol) || (FUERA.test(h) && !propia(h) && h !== 'sites.google.com')) continue;

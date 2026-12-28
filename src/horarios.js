@@ -165,7 +165,9 @@ export function elegir(ig, tipo, iso, mio, hoy) {
     }
     for (const [k, peso] of [['diocesis', 55], ['web', 30]]) {
       const t = deWeb(ig[k]?.t, iso, ig.pais);
-      if (t) pon(k, null, t.map((h) => ({ h })), f, peso, ig[k].u);
+      // Con fecha pesa según su edad; leída por la máquina en una ficha cualquiera (g), como una web
+      const r = ig[k]?.r;
+      if (t) pon(k, r || null, t.map((h) => ({ h })), f, r ? 52 - Math.min(40, Math.max(0, meses(r, hoy))) : ig[k].g ? 30 : peso, ig[k].u);
     }
   }
   if (!op.length) return { horas: null, otras: [] };
