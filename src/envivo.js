@@ -3,13 +3,17 @@
 // Solo reciben la dirección de la web y la iglesia, nunca la posición de la persona.
 import { enlaces, lineas } from '../lector/comun.mjs';
 import { NO_VALE, leer, paraDia } from '../lector/leer.mjs';
-import { parecido } from './fuentes.js';
+import { TOLEDO, toledo } from '../lector/diocesis.mjs';
+import { mismoPueblo, parecido } from './fuentes.js';
 
 export const SERVIDOR = 'https://busca-misa-lector.antonio-guillen.workers.dev';
 const LECTOR = 'https://r.jina.ai/', DIA = 864e5, TOPE = SERVIDOR ? 60 : 16, CERCA = SERVIDOR ? 25 : 9;
 const DATOS = ['https://raw.githubusercontent.com/Antonio-Guillen-Peche/busca-misa/datos/datos/es/', 'https://cdn.jsdelivr.net/gh/Antonio-Guillen-Peche/busca-misa@datos/datos/es/'];
 // Webs de diócesis, redes y directorios: ahí no está el horario propio de la parroquia
 const FUERA = /(^|\.)(archi?|dioces|bisbat|arquebisbat|arzobispad|obispad|iglesia(en|de)|esglesia|elizagipuzkoa|declausura)|misas\.org|horariosdemisa|masstimes|facebook|instagram|twitter|(^|\.)x\.com|youtu|wikipedia|google\.(com|es)$|goo\.gl|whatsapp/i;
+// Fichas de parroquia en las webs de las diócesis de España: se leen en el momento, sin guardar copia fuera del móvil
+// y con enlace a la página. Autorización verbal de la CEE para todas, comunicada por Antonio Guillén Peche (28-12-2026).
+export const deDiocesis = (u) => { try { const h = new URL(u).host.replace(/^www\./, ''); return FUERA.test(h) && !/\.archimadrid\.es$/.test(h) && /archi?|dioces|bisbat|obispad|iglesia(en|de)|esglesia|elizagipuzkoa|mondonedo/.test(h); } catch { return false; } };
 const GUIA = 'https://guiadiocesana.archimadrid.com';
 const lee = (k) => { try { return JSON.parse(localStorage.getItem('bm:' + k)) || {}; } catch { return {}; } };
 const pon = (k, v) => { try { localStorage.setItem('bm:' + k, JSON.stringify(v)); } catch { /* sin sitio */ } };
@@ -74,12 +78,19 @@ async function guiaMadrid() {
   if (l.length) pon('guia', { t: Date.now(), l });
   return l;
 }
+async function guiaToledo() {
+  const g = lee('toledo');
+  if (g.l && Date.now() - g.t < 7 * DIA) return g.l;
+  const l = toledo((await pagina(TOLEDO, '', 30)).t);
+  if (l.length > 40) pon('toledo', { t: Date.now(), l });
+  return l;
+}
 export const fichaMadrid = (html) => { const L = lineas(html), a = L.findIndex((x) => /^Horarios$/.test(x)); return leer(a < 0 ? L : L.slice(a + 1)); };
 
 // Cada ficha de la guía, a una sola iglesia: la más parecida
-export function repartir(guia, l) {
+export function repartir(guia, l, como = parecido) {
   const pares = [], r = new Map(), usadas = new Set();
-  for (const d of guia) for (const g of l) { const n = parecido(d, g); if (n) pares.push([n, d, g]); }
+  for (const d of guia) for (const g of l) { const n = como(d, g); if (n) pares.push([n, d, g]); }
   for (const [, d, g] of pares.sort((a, b) => b[0] - a[0])) if (!r.has(g.id) && !usadas.has(d)) { r.set(g.id, d); usadas.add(d); }
   return r;
 }
@@ -122,12 +133,18 @@ export async function leerWebs(l, sitio, vale, avisa) {
   let guia = [];
   if (enMadrid) { avisa(0, 1); try { guia = await guiaMadrid(); } catch { /* se sigue sin ella */ } coste++; }
   if (!vale()) return;
+  if (cerca.some((g) => /toledo|c[áa]ceres|badajoz/i.test(g.region))) {
+    avisa(0, 1);
+    try { for (const [id, d] of repartir(await guiaToledo(), cerca, mismoPueblo)) { const v = { diocesis: { u: d.u, t: d.t, r: d.r } }; anota(id, { ...v, diocesisT: Date.now(), t: Date.now() }); avisa(0, 1, id, v); } } catch { /* se sigue sin ella */ }
+    if (!vale()) return;
+  }
   const ficha = repartir(guia, cerca);
   for (const g of cerca) {
     if (tareas.length >= CERCA * 2 || coste >= TOPE || g.m > 25000) break;
     const d = ficha.get(g.id);
     if (d && !frescas(g, 'diocesis')) { coste++; tareas.push(async () => { const t = fichaMadrid((await pagina(d.u)).t); return ['diocesis', t && { u: d.u, t }]; }); tareas[tareas.length - 1].g = g; }
     const s = saben[g.id.slice(2)], h = host(g), propia = h && (!FUERA.test(h) || (/\.archimadrid\.es$/.test(h) && !/^guiadiocesana/.test(h))) && usosWeb[g.sitioWeb] === 1;
+    if (!d && g.pais === 'ES' && deDiocesis(g.sitioWeb) && new URL(g.sitioWeb).pathname.length > 3 && usosWeb[g.sitioWeb] === 1 && !frescas(g, 'diocesis')) { coste++; const f = async () => { const v = await leerParroquia(g.sitioWeb, g.id.slice(2), true); return ['diocesis', v && { ...v, g: 1 }]; }; f.g = g; tareas.push(f); }
     const mismaSede = s && h && new URL(s.u).host.replace(/^www\./, '') === h;
     if ((s ? SERVIDOR && mismaSede : propia) && !frescas(g, 'web')) { coste += s ? 1 : 2; const f = async () => { const v = await leerParroquia(s ? s.u : g.sitioWeb, g.id.slice(2), !!s); if (s && !v) throw new Error('se queda lo de hoy'); return ['web', v]; }; f.g = g; tareas.push(f); }
   }

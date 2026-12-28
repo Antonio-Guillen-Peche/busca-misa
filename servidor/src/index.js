@@ -1,8 +1,8 @@
 // Abre la web de una parroquia para la app Busca Misa y se la entrega tal cual. No guarda nada.
-// No es un proxy abierto: solo abre la web que el directorio asigna a esa iglesia, o la guía diocesana de Madrid.
+// No es un proxy abierto: solo abre la web que el directorio asigna a esa iglesia, o la guía de Madrid o de Toledo.
 const AGENTE = 'BuscaMisaBot/1.0 (+https://antonio-guillen-peche.github.io/busca-misa/)';
 const DIRECTORIO = 'https://ember-mass-times.dpgu.workers.dev/churches/';
-const GUIA = 'guiadiocesana.archimadrid.com';
+const GUIAS = ['guiadiocesana.archimadrid.com', 'www.architoledo.org'];
 const ORIGEN = /^(https:\/\/antonio-guillen-peche\.github\.io|http:\/\/localhost:\d+)$/;
 const MAX = 3e6;
 const sede = (u) => new URL(u).host.replace(/^www\./, '');
@@ -49,7 +49,7 @@ export default {
     try { u = new URL(p.get('u')); } catch { return di(400, 'dirección mala'); }
     if (!/^https?:$/.test(u.protocol) || u.port || u.username) return di(400, 'dirección mala');
     try {
-      if (u.host !== GUIA) {
+      if (!GUIAS.includes(u.host)) {
         const id = p.get('id') || '';
         if (!/^[\w.-]{1,150}$/.test(id)) return di(400, 'falta la iglesia');
         const c = await (await abrir(DIRECTORIO + id, 8, { cacheTtl: 86400, cacheEverything: true })).json();

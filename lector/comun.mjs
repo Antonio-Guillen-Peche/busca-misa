@@ -37,12 +37,11 @@ export async function educado(url, op = {}) {
   turno.set(o, new Promise((r) => { suelta = r; }));
   await antes;
   try {
+    // Si no se puede leer su robots.txt no se entra, pero no es una negativa: otro día se reintenta
     if (!robots.has(o)) {
-      try { robots.set(o, reglas((await pedir(o + '/robots.txt', { seg: 10 })).texto)); } catch (e) { const no = /HTTP 5|timeout|abort/i.test(e.message); robots.set(o, no ? null : () => true); }
+      try { robots.set(o, reglas((await pedir(o + '/robots.txt', { seg: 10 })).texto)); } catch (e) { const no = /HTTP 5|timeout|abort/i.test(e.message); if (no) throw new Error('sin respuesta'); robots.set(o, () => true); }
       await espera(300);
     }
-    // Si no se puede leer su robots.txt no se entra, pero no es una negativa
-    if (!robots.get(o)) throw new Error('sin respuesta');
     if (!robots.get(o)(u.pathname + u.search)) throw new Error('robots');
     return await pedir(url, op);
   } finally { setTimeout(suelta, op.pausa || 1000); }

@@ -10,7 +10,7 @@ const T = {
   visto: 'M4 13l5 5L20 6',
   ojo: 'M12 4 2.800 20h18.400L12 4Zm0 6v4.500m0 2.700v.1',
   der: 'M9 18l6-6-6-6', atras: 'M15 18l-6-6 6-6', flecha: 'M4 12h16m-7-7 7 7-7 7',
-  compartir: 'M8 9H4v12h16V9h-4M12 15V2m-5 5l5-5 5 5',
+  compartir: 'M12 14.5V3.2M8.2 6.8 12 3l3.8 3.8M7.5 10.2H7A2.8 2.8 0 0 0 4.2 13v5A2.8 2.8 0 0 0 7 20.8h10a2.8 2.8 0 0 0 2.8-2.8v-5a2.8 2.8 0 0 0-2.8-2.8h-.5',
   nota: 'M13 4H4v16h16v-9M9 15l1-4L19 2l3 3-9 9z',
 };
 export const Ico = ({ n, lleno }) => <svg viewBox="0 0 24 24" className={'ico' + (lleno ? ' lleno' : '')} aria-hidden="true"><path d={T[n]} /></svg>;

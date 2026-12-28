@@ -37,4 +37,11 @@ const md = deTexto('Title: x\n\n**Horario de Misas de la Parroquia**\n\n**Horari
 assert.deepEqual(paraDia(leer(md.l), '2026-12-27')[0], ['10:30', '12:00', '13:30', '20:00']); assert.deepEqual(dedicadas(md.e, 'https://p.es/'), ['https://p.es/misas']);
 const fm = fichaMadrid('<h2>Horarios</h2><p>Horario de invierno (del 15 de septiembre al 14 de junio)</p><button><span>Misas</span></button><div><span>Diario</span> <span>09:00</span><span> · </span><span>11:00</span></div><div><span>Domingos</span> <span>12:00</span></div><button>Confesiones</button><div>Diario 18:00</div><p>Horario de verano (del 15 de junio al 14 de septiembre)</p><button>Misas</button><div>Domingos 11:00</div>');
 assert.deepEqual([paraDia(fm, '2026-12-27')[0], paraDia(fm, '2026-07-05')[0], paraDia(fm, '2026-12-28')[1]], [['12:00'], ['11:00'], ['09:00', '11:00']]);
+{ const { horarioToledo, toledo, getafe } = await import('../lector/diocesis.mjs');
+  const b = ['La Purísima Concepción', 'Dirección: C/ Iglesia, s/n', 'Localidad: Aldea en Cabo', 'Horarios de misas:', 'Horario de invierno (Se rige por el cambio de hora):', 'Laborables y vísperas: 18:00h', 'Domingos: 12:30h.', 'Horario de verano (Se rige por el cambio de hora):', 'Laborables y vísperas: 19:00h', 'Domingos: 12:30h.', 'Otros templos: Capilla: 9:00h', '(actualizado en julio de 2025)'];
+  const t = horarioToledo(b);
+  assert.deepEqual([t.length, t[0].s[1], t[0].s[6], t[0].s[0], t[1].s[3], t[1].d], [2, ['18:00'], ['18:00'], ['12:30'], ['19:00'], '04-01']);
+  assert.equal(toledo(b.map((x) => `<p>${x}</p>`).join(''))[0].r, '2025-07-15');
+  assert.equal(horarioToledo(['Horarios de misas:', 'Horario de invierno:', 'Domingos: 09:00h, 10:15h y (Arisgotas) 12:00h.']), null);
+  assert.deepEqual(getafe(['Pinto', 'Parla', 'x', 'Pinto', 'San José', 'Párroco: F', '91', 'https://a.es', 'Santo Domingo', 'Párroco: C', 'Pza.'].map((x) => `<p>${x}</p>`).join('')), [{ nombre: 'San José', lugar: 'Pinto', u: 'https://a.es' }]); }
 console.log('Lector: todo bien');

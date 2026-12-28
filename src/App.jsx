@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ahoraEn, alDia, diaSemana, distancia, elegir, fiesta, leerHoras, margen, metros, minutos, sumar } from './horarios.js';
 import { cercanas, donde, juntar, lugares, osm, porNombre, una } from './fuentes.js';
-import { leerWebs, yaLeidas } from './envivo.js';
+import { deDiocesis, leerWebs, yaLeidas } from './envivo.js';
 import { Cargando, Ico, Rueda, Simbolo } from './comun.jsx';
 import { BotonAa, Fila as FilaAjuste, Grupo, Hoja, Icono } from './menus/Menus.tsx';
 import { MenuCristal } from './menus/MenuCristal.tsx';
@@ -260,7 +260,7 @@ export default function App() {
       {hoja === 'aa' && <PanelAa aj={aj} aplicar={ajustar} cerrar={() => setHoja(null)} />}
       {hoja === 'editar' && enFicha && <Editor g={enFicha} mio={mias[enFicha.id]} guardar={(s) => { apuntar(enFicha, s); setHoja(null); }} cerrar={() => setHoja(null)} />}
       {hoja === 'instalar' && <Hoja titulo="Instalación" cerrar={() => setHoja(null)}><ol className="pasos"><li>Abre Busca Misa en Safari.</li><li>Toca Compartir y después «Añadir a pantalla de inicio».</li><li>Ábrela desde su icono. La primera vez, permite usar la ubicación.</li></ol><p className="em-nota">Sin conexión verás tu última búsqueda y las iglesias guardadas. Para buscar en otro sitio hace falta internet.</p><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
-      {hoja === 'fuentes' && <Hoja titulo="Cómo elige el horario" cerrar={() => setHoja(null)}><div className="explica"><p>Parte de un directorio mundial y lo contrasta con las webs de las parroquias de España, que se leen cada día. Además lee en el momento las webs más cercanas, si están en español o catalán, y la guía de la diócesis de Madrid. Algunas webs no lo permiten o no contestan. Las demás diócesis no permiten copiar sus datos sin autorización.</p><p>Cada fuente vota y gana lo que más pese. Una web leída por la máquina sirve para confirmar, pero no quita un dato revisado hace poco. Si el horario está en una foto o un PDF, no lo puede leer.</p><p>Lo que apuntas tú manda siempre; después, lo revisado más recientemente. Si dos fuentes no coinciden, te enseña las dos. Si no encuentra la hora, no la inventa.</p><p>En España aplica el horario de «domingos y festivos» a las fiestas de precepto cuando la parroquia lo publica así. Las fiestas locales no las conoce.</p></div><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
+      {hoja === 'fuentes' && <Hoja titulo="Cómo elige el horario" cerrar={() => setHoja(null)}><div className="explica"><p>Parte de un directorio mundial y lo contrasta con las webs de las parroquias de España, que se leen cada día. Además lee en el momento las webs más cercanas, si están en español o catalán, y las páginas de las diócesis de España que publican horarios. Algunas webs no lo permiten o no contestan.</p><p>Cada fuente vota y gana lo que más pese. Una web leída por la máquina sirve para confirmar, pero no quita un dato revisado hace poco. Si el horario está en una foto o un PDF, no lo puede leer.</p><p>Lo que apuntas tú manda siempre; después, lo revisado más recientemente. Si dos fuentes no coinciden, te enseña las dos. Si no encuentra la hora, no la inventa.</p><p>En España aplica el horario de «domingos y festivos» a las fiestas de precepto cuando la parroquia lo publica así. Las fiestas locales no las conoce.</p></div><button className="em-principal" onClick={() => setHoja(null)}>Entendido</button></Hoja>}
       {ver.ventana}
     </>
   );
@@ -420,7 +420,7 @@ function Ficha({ id, g, sitio, dato, mio, fav, favorita, refrescar, editar }) {
         {g.tel && <Op n="tel" t={sueltaTel(g.tel)} s="Llamar a la parroquia" href={marcar(g.tel)} />}
         {g.web && <Op n="web" t="Horario en su web" s={corta(g.web.u)} href={g.web.u} />}
         {g.diocesis && <Op n="web" t="Guía de la diócesis" s={corta(g.diocesis.u)} href={g.diocesis.u} />}
-        {g.sitioWeb && g.sitioWeb !== g.web?.u && <Op n="web" t="Página web" s={corta(g.sitioWeb)} href={g.sitioWeb} />}
+        {g.sitioWeb && g.sitioWeb !== g.web?.u && <Op n="web" t={deDiocesis(g.sitioWeb) ? 'Página en su diócesis' : 'Página web'} s={corta(g.sitioWeb)} href={g.sitioWeb} />}
         <Op n="buscar" t="Buscar en Google" s="Horario de misas de esta iglesia" href={`https://www.google.com/search?q=${q}`} />
         <Op n="nota" t={mio ? 'Cambiar mi horario' : 'Apuntar el horario'} s={mio ? `Lo apuntaste en ${enMes(mio.fecha)}` : 'Se guarda en este móvil'} onClick={editar} />
       </ul>
