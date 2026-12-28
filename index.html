@@ -2,7 +2,7 @@
 <html lang="es" class="blanco">
 <head>
 <meta charset="utf-8">
-<meta name="theme-color" content="#ffedf4">
+<meta name="theme-color" content="#dff4f2">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Busca Misa</title>
 <meta name="description" content="Las misas más cercanas, estés donde estés.">
@@ -19,7 +19,7 @@ try {
   if (f === 'auto') f = matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'blanco';
   document.documentElement.className = f;
   document.documentElement.style.setProperty('--fs', (a.letra || 20) / 20);
-  document.querySelector('meta[name=theme-color]').content = { noche: '#33202a', claro: '#fae9e4', blanco: '#ffedf4' }[f];
+  document.querySelector('meta[name=theme-color]').content = { noche: '#12302f', claro: '#e3efe4', blanco: '#dff4f2' }[f];
 } catch (e) {}
 </script>
 <style>
@@ -28,10 +28,10 @@ try {
 @keyframes apagar-marca{to{opacity:0}}
 #marca-inicial.salida .centro{animation:apagar-marca 150ms ease-out both}
 #marca-inicial.salida{opacity:0;transition:opacity 135ms ease-in-out 150ms;pointer-events:none}
-#marca-inicial svg{width:min(30vmin,150px);height:auto;color:#b3265c}
+#marca-inicial svg{width:min(30vmin,150px);height:auto;color:#0b6b70}
 #marca-inicial .marca-grande{font:800 min(9vmin,44px)/1.12 'Manrope Variable',system-ui,sans-serif;letter-spacing:-.05em;color:#121316}
-#marca-inicial b{color:#b3265c;font-weight:inherit}
-html.noche #marca-inicial .marca-grande{color:#f6f5f9}html.noche #marca-inicial :is(svg,b){color:#ff9dc0}
+#marca-inicial b{color:#0b6b70;font-weight:inherit}
+html.noche #marca-inicial .marca-grande{color:#f6f5f9}html.noche #marca-inicial :is(svg,b){color:#74d3cd}
 </style>
 </head>
 <body>

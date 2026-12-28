@@ -24,7 +24,7 @@ const mapaDe = (g) => `https://www.google.com/maps/dir/?api=1&destination=${g.la
 const corta = (u) => u.replace(/^https?:\/\/(www\.)?|\/$/g, '');
 const marcar = (t) => 'tel:' + t.replace(/[^\d+]/g, '');
 const sueltaTel = (t) => (/^\+34\d{9}$/.test(t) ? t.slice(3).replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4') : t);
-const CIELO = { noche: '#33202a', claro: '#fae9e4', blanco: '#ffedf4' };
+const CIELO = { noche: '#12302f', claro: '#e3efe4', blanco: '#dff4f2' };
 const suyo = { ES: 'es', MX: 'es', AR: 'es', CO: 'es', CL: 'es', PE: 'es', IT: 'it', FR: 'fr', PT: 'pt', BR: 'pt', US: 'en', GB: 'en', IE: 'en', DE: 'de', PL: 'pl' };
 
 function detalles(x, pais) {
