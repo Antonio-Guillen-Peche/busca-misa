@@ -22,8 +22,8 @@ try {
   document.querySelector('meta[name=theme-color]').content = { noche: '#12302f', claro: '#e3efe4', blanco: '#dff4f2' }[f];
 } catch (e) {}
 </script>
-<style>#marca-inicial{z-index:10000;touch-action:none;-webkit-user-select:none;user-select:none;position:fixed;inset:0}#marca-inicial .centro{height:clamp(85%,var(--alto-inicial,100%),115%);place-content:center;justify-items:center;gap:18px;display:grid}@keyframes apagar-marca{to{opacity:0}}#marca-inicial.salida .centro{animation:.15s ease-out both apagar-marca}#marca-inicial.salida{opacity:0;pointer-events:none;transition:opacity .135s ease-in-out .15s}#marca-inicial svg{color:#0b6b70;width:min(30vmin,150px);height:auto}#marca-inicial .marca-grande{letter-spacing:-.05em;color:#121316;font:800 min(9vmin,44px)/1.12 Manrope Variable,system-ui,sans-serif}#marca-inicial b{color:#0b6b70;font-weight:inherit}html.noche #marca-inicial .marca-grande{color:#f6f5f9}html.noche #marca-inicial :is(svg,b){color:#74d3cd}</style>
-  <script type="module" crossorigin src="./assets/index-nCUctCPP.js"></script>
+<style>#marca-inicial[hidden],#marca-inicial [hidden]{display:none!important}#marca-inicial{z-index:10000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-align:center;margin:0;padding:0;display:block;position:fixed;inset:0}#marca-inicial .centro{height:clamp(85%,var(--alto-inicial,100%),115%);place-content:center;justify-items:center;gap:18px;display:grid}#marca-inicial svg{color:#0b6b70;width:min(29vmin,145px);max-width:none;height:min(28vmin,140px);display:block}#marca-inicial .marca-grande{letter-spacing:-.05em;white-space:nowrap;color:#121316;font:800 min(8.35vmin,44px)/1.12 Manrope Variable,system-ui,sans-serif}#marca-inicial b{color:#0b6b70;font:inherit;letter-spacing:inherit}#marca-inicial a{color:inherit;touch-action:manipulation;padding:12px;font:650 16px/1.3 system-ui,sans-serif}html.noche #marca-inicial .marca-grande,html.noche #marca-inicial a{color:#f6f5f9}html.noche #marca-inicial :is(svg,b){color:#74d3cd}@media (prefers-reduced-motion:no-preference){@keyframes apagar-marca{to{opacity:0}}#marca-inicial.salida .centro{animation:.15s ease-out both apagar-marca}#marca-inicial.salida{opacity:0;pointer-events:none;transition:opacity .135s ease-in-out .15s}}</style>
+  <script type="module" crossorigin src="./assets/index-DZea6lYQ.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-DjX5XSx8.css">
 <style data-arranque-esencial>
 html.blanco { --cielo:#dff4f2; --papel-inicial:#fff; background-color:var(--cielo) }
@@ -36,11 +36,63 @@ html:is(.blanco,.claro,.noche) :is(#apertura,#marca-inicial) {
 </style>
 </head>
 <body>
-<div id="marca-inicial" aria-label="Busca Misa"><div class="centro">
+<div id="marca-inicial" hidden role="status" aria-label="Abriendo"><div class="centro">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 23.500s8.500-7.300 8.500-13.900a8.500 8.500 0 0 0-17 0C3.500 16.200 12 23.500 12 23.500Z"/><circle cx="12" cy="6.100" r="2.100" fill="#e9ae3f"/><path fill="#fff" d="M7.600 9.200h8.800c0 2.600-1.400 4.200-3.500 4.600v1.700h2v1.400H9.100v-1.400h2v-1.700c-2.100-.4-3.500-2-3.500-4.600Z"/></svg>
-<div class="marca-grande">Busca <b>Misa</b></div></div></div>
+<div class="marca-grande">Busca <b>Misa</b></div>
+<a hidden href="" class="reintento-inicial">Volver a intentar</a></div></div>
 <div id="color-estado" aria-hidden="true"></div>
 <div id="root"></div>
-<script>requestAnimationFrame(function(){var i=document.getElementById('marca-inicial');if(i&&i.clientHeight)i.style.setProperty('--alto-inicial',i.clientHeight+'px')})</script>
+<script>
+(() => {
+  const inicio = document.getElementById('marca-inicial');
+  if (!inicio) return;
+  inicio.hidden = false;
+  let reloj, comienzo, preparada = false, letra = false;
+  const reintento = inicio.querySelector('a');
+  const aviso = setTimeout(() => { reintento.hidden = false; }, 10000);
+  const cambios = new MutationObserver(comprobar);
+  cambios.observe(document.body, { childList: true, subtree: true });
+  // La letra ya cargada: así ningún texto cambia de ancho a la vista.
+  Promise.race([document.fonts.load('800 20px "Manrope Variable"').catch(() => {}), new Promise((r) => setTimeout(r, 900))])
+    .then(() => { letra = true; comprobar(); });
+  function terminar() {
+    clearTimeout(reloj);
+    clearTimeout(aviso);
+    cambios.disconnect();
+    document.removeEventListener('visibilitychange', terminar);
+    window.removeEventListener('keydown', terminar, true);
+    inicio.remove();
+  }
+  function revelar() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return terminar();
+    inicio.addEventListener('transitionend', (e) => {
+      if (e.target === inicio && e.propertyName === 'opacity') terminar();
+    });
+    inicio.classList.add('salida');
+    reloj = setTimeout(terminar, 390);
+  }
+  // Esperar al primer contenido de la interfaz, nunca a los datos del usuario.
+  function comprobar() {
+    if (preparada || !letra || !document.querySelector('#root header.bar')) return;
+    if (comienzo === undefined && !document.hidden) return;
+    preparada = true;
+    cambios.disconnect();
+    clearTimeout(aviso);
+    reintento.hidden = true;
+    if (document.hidden) return terminar();
+    inicio.addEventListener('click', terminar);
+    window.addEventListener('keydown', terminar, true);
+    document.addEventListener('visibilitychange', terminar);
+    reloj = setTimeout(revelar, Math.max(0, 800 - (performance.now() - comienzo)));
+  }
+  requestAnimationFrame(() => {
+    if (!inicio.isConnected) return;
+    comienzo = performance.now();
+    inicio.style.setProperty('--alto-inicial', inicio.clientHeight + 'px');
+    comprobar();
+  });
+  comprobar();
+})();
+</script>
 </body>
 </html>

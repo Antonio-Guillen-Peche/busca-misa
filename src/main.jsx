@@ -15,9 +15,5 @@ document.addEventListener('dragstart', (e) => e.preventDefault());
 document.addEventListener('touchstart', () => {}, { passive: true }); // Safari solo marca lo pulsado si alguien escucha
 
 createRoot(document.getElementById('root')).render(<App />);
-// La portada se retira cuando la letra ya está lista: así ningún texto cambia de ancho a la vista.
-Promise.race([document.fonts.load('800 20px "Manrope Variable"').catch(() => {}), new Promise((r) => setTimeout(r, 900))]).then(() => requestAnimationFrame(() => {
-  const m = document.getElementById('marca-inicial');
-  m.classList.add('salida');
-  setTimeout(() => m.remove(), 320);
-}));
+// La portada la retira index.html, igual que en las demás apps: espera a la letra y a la cabecera, y se ve al menos 800 ms.
+
