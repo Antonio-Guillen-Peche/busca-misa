@@ -20,12 +20,12 @@ export function adaptarTeclado(marcoFijo = false) {
       raiz.style.removeProperty(nombre)
   }
   function descubrirCampo(campo, dialogo, alto, y, barra) {
-    const area = campo.closest('.modal-content') || (marcoFijo ? campo.closest('main') : null)
+    const area = campo.closest('.modal-content,.em-contenido') || (marcoFijo ? campo.closest('main') : null)
     const limite = area?.getBoundingClientRect()
     const arriba = limite ? limite.top : y + barra
     const abajo = limite ? limite.bottom : y + alto
     const r = campo.getBoundingClientRect()
-    const margen = Math.max(0, Math.min(10, (abajo - arriba - r.height) / 2))
+    const margen = Math.max(0, Math.min(18, (abajo - arriba - r.height) / 2))
     const cambio = r.top < arriba + margen ? r.top - arriba - margen :
       Math.max(0, r.bottom - abajo + margen)
     // El desplazamiento interior de una hoja no afecta al documento.

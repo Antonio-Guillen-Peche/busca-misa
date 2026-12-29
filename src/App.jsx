@@ -446,11 +446,18 @@ function Editor({ g, mio, guardar, cerrar }) {
     if (!Object.keys(s).length) return setMal([1, 'Rellena al menos un día.']);
     guardar(s);
   };
+  // «Siguiente» en el teclado pasa al próximo día; en el último lo cierra.
+  const sigue = (e, d) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    const otro = CASILLAS.slice(CASILLAS.findIndex(([x]) => x === d) + 1).find(([x]) => !v[x].no);
+    if (otro) document.getElementById('h' + otro[0])?.focus(); else e.target.blur();
+  };
   const repite = v[1].t.trim() || v[1].no;
   return <Hoja titulo="Apuntar el horario" cerrar={cerrar}><form className="editor" onSubmit={envia}><p className="em-nota">{g.nombre}</p>
     {CASILLAS.map(([d, n]) => <div className="dia" key={d}>
       <label htmlFor={'h' + d}>{n}</label>
-      <input id={'h' + d} autoComplete="off" value={v[d].no ? '' : v[d].t} disabled={v[d].no} aria-invalid={mal?.[0] === d || undefined} placeholder={v[d].no ? 'No hay misa' : '9:00, 19:30'} onChange={(e) => pon(d, { t: e.target.value, no: false })} />
+      <input id={'h' + d} autoComplete="off" autoCorrect="off" enterKeyHint={d === 'f' ? 'done' : 'next'} onKeyDown={(e) => sigue(e, d)} value={v[d].no ? '' : v[d].t} disabled={v[d].no} aria-invalid={mal?.[0] === d || undefined} placeholder={v[d].no ? 'No hay misa' : '9:00, 19:30'} onChange={(e) => pon(d, { t: e.target.value, no: false })} />
       <button type="button" className="sin" aria-pressed={v[d].no} aria-label={`${n}: sin misa`} onClick={() => pon(d, { ...v[d], no: !v[d].no })}>Sin misa</button>
       {d === 1 && repite && <button type="button" className="borrar copia" onClick={() => { setMal(null); setV((a) => ({ ...a, 2: a[1], 3: a[1], 4: a[1], 5: a[1] })); }}>Repetir hasta el viernes</button>}
     </div>)}

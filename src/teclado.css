@@ -31,13 +31,13 @@ html[data-em-teclado="dialogo"] dialog[open] {
   overflow:hidden;
 }
 html[data-em-teclado="dialogo"] dialog[open]:has(> .modal-header),
-html[data-em-teclado="dialogo"] dialog[open] > .hoja {
+html[data-em-teclado="dialogo"] dialog[open] > :is(.hoja,.em-superficie) {
   display:flex;
   flex-direction:column;
   max-height:var(--alto-hoja);
 }
 html[data-em-teclado="dialogo"] .modal-header {flex:none}
-html[data-em-teclado="dialogo"] .modal-content {
+html[data-em-teclado="dialogo"] :is(.modal-content,.em-contenido) {
   min-height:0;
   overflow-y:auto;
   overscroll-behavior:contain;
@@ -46,6 +46,9 @@ html[data-em-teclado="dialogo"] .modal-content {
 @media(min-width:650px) {
   html[data-em-teclado="dialogo"] dialog[open] {margin-block:auto}
 }
+/* Con el teclado abierto no hay barra de inicio debajo: ese hueco se aprovecha para los campos. */
+html[data-em-teclado="dialogo"] dialog[open] > .em-superficie {padding-bottom:0}
+html[data-em-teclado="dialogo"] .em-superficie > .em-titulo {min-height:54px;padding-block:12px 6px}
 /* El buscador también necesita espacio cuando apenas hay resultados. */
 html[data-em-teclado="pagina"] {overflow-anchor:none}
 html[data-em-teclado="pagina"] body {

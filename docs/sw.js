@@ -1,5 +1,5 @@
 // Generado por sw.mjs. No editar.
-const C='busca-misa:3b3410171ed8',L=["./","assets/index-DZea6lYQ.js","assets/index-DjX5XSx8.css","assets/manrope-extra-wght-normal-3zZWPSWo.woff2","assets/manrope-latin-ext-wght-normal-pZew50i2.woff2","assets/manrope-latin-wght-normal-DJf-PKTH.woff2","icono-180.png","icono-192.png","icono-512.png","manifest.webmanifest"];
+const C='busca-misa:15f07c41c887',L=["./","assets/index-BDqnp-Sg.css","assets/index-Xfxqmu2o.js","assets/manrope-extra-wght-normal-3zZWPSWo.woff2","assets/manrope-latin-ext-wght-normal-pZew50i2.woff2","assets/manrope-latin-wght-normal-DJf-PKTH.woff2","icono-180.png","icono-192.png","icono-512.png","manifest.webmanifest"];
 addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(C);
   await c.addAll(L.map(r=>new Request(r,{cache:'reload'})));
