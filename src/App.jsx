@@ -176,8 +176,10 @@ export default function App() {
         for (const x of d.horas || []) {
           if (x.palabra === 'always') continue;
           const falta = n * 1440 + minutos(x.h) - ahora.min;
-          if (sitio?.gps ? falta < margen(g.m) : falta < 0) continue;
-          const coste = falta + (g.m / 1000) * 8 + (d.duda ? 20 : 0) + ({ antiguo: 60, difieren: 20, sinfecha: 20 }[d.estado] || 0);
+          // Una misa que empezó hace unos minutos todavía vale si la iglesia está al lado.
+          const empezada = tipo === 'mass' && falta < 0 && falta >= -10 && (!sitio?.gps || g.m <= 700);
+          if (!empezada && (sitio?.gps ? falta < margen(g.m) : falta < 0)) continue;
+          const coste = (empezada ? 15 - falta : falta) + (g.m / 1000) * 8 + (d.duda ? 20 : 0) + ({ antiguo: 60, difieren: 20, sinfecha: 20 }[d.estado] || 0);
           if (!r || coste < r.coste) r = { g, d, x, iso, falta, coste };
         }
       }
@@ -185,6 +187,24 @@ export default function App() {
     }
     return null;
   }, [lista, dato, hoy, ahora.min, elDia, dia, sitio]);
+
+  // Misa de la tarde (desde las 17:00) que cumple el precepto del domingo o de una fiesta del día siguiente.
+  const vispera = useMemo(() => {
+    if (tipo !== 'mass' || !lista?.length) return null;
+    const man = sumar(elDia, 1), dom = diaSemana(man) === 0, fest = lista.some((x) => x.pais === 'ES') && PRECEPTO_ES.includes(man.slice(5));
+    if ((!dom && !fest) || (fiesta(elDia) && PRECEPTO_ES.includes(elDia.slice(5)))) return null;
+    let r = null;
+    for (const g of lista) {
+      for (const x of dato(g, elDia).horas || []) {
+        if (x.palabra === 'always' || minutos(x.h) < 17 * 60) continue;
+        const falta = elDia === hoy ? minutos(x.h) - ahora.min : 9999;
+        if (elDia === hoy && (sitio?.gps ? falta < margen(g.m) : falta < 0)) continue;
+        const coste = (elDia === hoy ? falta : minutos(x.h)) + (g.m / 1000) * 8;
+        if (!r || coste < r.coste) r = { g, x, falta, coste, iso: elDia, para: fest ? 'de ' + fiesta(man) : 'del domingo' };
+      }
+    }
+    return r && !(mejor && mejor.g.id === r.g.id && mejor.x.h === r.x.h && mejor.iso === r.iso) ? r : null;
+  }, [lista, dato, tipo, elDia, hoy, ahora.min, sitio, mejor]);
 
   const favorita = (g) => { const ya = !!favs[g.id]; setFavs((f) => { const n = { ...f }; if (ya) delete n[g.id]; else n[g.id] = g; guarda('favs', n); return n; }); decir(ya ? 'Quitada de Guardadas' : 'Guardada'); };
   const apuntar = (g, sem) => { setMias((m) => { const n = { ...m }; if (sem) n[g.id] = { v: 2, sem, fecha: ahoraEn().dia }; else delete n[g.id]; guarda('mias', n); return n; }); decir(sem ? 'Horario guardado' : 'Horario borrado'); };
@@ -236,6 +256,7 @@ export default function App() {
                   {f && <Nota>{elDia === hoy ? 'Hoy' : 'Ese día'} es {f}{espana && PRECEPTO_ES.includes(elDia.slice(5)) ? ', fiesta de precepto' : ''}. Muchas parroquias cambian el horario: confírmalo antes de ir.</Nota>}
                   {espana && PRECEPTO_ES.includes(sumar(elDia, 1).slice(5)) && <Nota>{elDia === hoy ? 'Mañana' : 'Al día siguiente'} es {fiesta(sumar(elDia, 1))}, fiesta de precepto. Las misas de la tarde {elDia === hoy ? 'de hoy' : 'de ese día'} ya cuentan para cumplirla.</Nota>}
                   {viejo > 0 && <Nota>Estás viendo tu última búsqueda, del {new Date(viejo).getDate()} de {MES[new Date(viejo).getMonth()]}.</Nota>}
+                  {vispera && <Precepto {...vispera} hoy={hoy} abrir={() => abrir(vispera.g)} />}
                   {mejor ? <Mejor {...mejor} tipo={tipo} hoy={hoy} abrir={() => abrir(mejor.g)} /> : lista.length > 0 && <Nota>No consta ninguna hora de {TIPOS[tipo][1]} {elDia === hoy ? 'en los próximos días' : 'ese día'} por aquí. Abre una iglesia para llamar o ver su web.</Nota>}
                   <div className="titulo-lista"><h2>Iglesias</h2>{lista.length > 1 && <button onClick={() => { const n = orden === 'hora' ? 'cerca' : 'hora'; setOrden(n); guarda('orden', n); }}>{orden === 'hora' ? 'Ver más cercanas' : 'Ver por hora'}</button>}</div>
                   {!lista.length && <p className="gris">No consta ninguna iglesia católica a menos de 50 km de aquí.</p>}
@@ -305,6 +326,33 @@ function Aviso({ error, reintentar, escribir, hay }) {
   return <section className="tarjeta fallo" role="alert"><h2>{t}</h2><p>{p}</p><div className="dos"><button className="boton lleno" onClick={reintentar}>Reintentar</button><button className="boton" onClick={escribir}>Escribir lugar</button></div></section>;
 }
 
+// Crea la cita para el calendario del móvil, a la hora del lugar, con un aviso 30 minutos antes.
+function alCalendario(g, iso, h) {
+  const d = iso.replace(/-/g, '') + 'T' + h.replace(':', '') + '00', f = (t) => String(t || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, ' ');
+  const lugar = [g.calle, g.pueblo].filter(Boolean).join(', ');
+  const zona = g.tz ? `;TZID=${g.tz}` : '';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Busca Misa//ES', 'BEGIN:VEVENT', `UID:${d}-${encodeURIComponent(g.id)}@busca-misa`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART${zona}:${d}`, 'DURATION:PT45M', `SUMMARY:${f('Misa · ' + g.nombre)}`, lugar && `LOCATION:${f(lugar)}`, g.lat != null && `GEO:${g.lat};${g.lon}`, `DESCRIPTION:${f('Confirma el horario antes de ir.')}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', `DESCRIPTION:${f('Misa en ' + g.nombre)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  a.download = 'misa.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+// La víspera del domingo o de una fiesta de precepto, la primera misa de la tarde que ya cuenta para cumplirla.
+function Precepto({ g, x, falta: m, hoy, iso, para, abrir }) {
+  return (
+    <section className="precepto">
+      <button className="tarjeta" onClick={abrir}>
+        <span className="rotulo">Cumple el precepto {para}</span>
+        <span className="fila"><strong>{x.h}</strong><span><b>{g.nombre}</b><span className="sub">{[iso === hoy && m >= 0 ? falta(m) : null, distancia(g.m), g.pueblo].filter(Boolean).join(' · ')}</span></span></span>
+      </button>
+    </section>
+  );
+}
+
 function falta(m) {
   if (m < 1) return 'ahora mismo';
   if (m < 60) return `en ${m} min`;
@@ -316,14 +364,14 @@ function Mejor({ g, d, x, iso, falta: m, hoy, tipo, abrir }) {
   return (
     <section className="mejor">
       <button className="tarjeta" onClick={abrir}>
-        <span className="rotulo">{TIPOS[tipo][2]}, {iso === hoy ? falta(m) : nombreDia(iso, hoy).toLowerCase()}</span>
+        <span className="rotulo">{m < 0 ? `Misa empezada hace ${-m} min` : `${TIPOS[tipo][2]}, ${iso === hoy ? falta(m) : nombreDia(iso, hoy).toLowerCase()}`}</span>
         <strong>{x.h}</strong>
         <b>{g.nombre}</b>
         <span className="sub">{[distancia(g.m), g.pueblo].filter(Boolean).join(' · ')}</span>
         {extra && <span className="sub">{extra}</span>}
         <Fiable d={d} />
       </button>
-      <div className="continuar"><a className="principal" href={mapaDe(g)} target="_blank" rel="noreferrer"><Ico n="cerca" /><span>Cómo llegar</span><Ico n="flecha" /></a>{g.tel && <a className="ronda" href={marcar(g.tel)} aria-label={'Llamar a ' + g.nombre}><Ico n="tel" /></a>}</div>
+      <div className="continuar"><a className="principal" href={mapaDe(g)} target="_blank" rel="noreferrer"><Ico n="cerca" /><span>Cómo llegar</span><Ico n="flecha" /></a>{tipo === 'mass' && m >= 0 && <button className="ronda" aria-label="Añadir al calendario" onClick={() => alCalendario(g, iso, x.h)}><Ico n="calendario" /></button>}{g.tel && <a className="ronda" href={marcar(g.tel)} aria-label={'Llamar a ' + g.nombre}><Ico n="tel" /></a>}</div>
     </section>
   );
 }
@@ -414,7 +462,8 @@ function Ficha({ id, g, sitio, dato, mio, fav, favorita, refrescar, editar }) {
       <div className="continuar"><a className="principal" href={mapaDe(g)} target="_blank" rel="noreferrer"><Ico n="cerca" /><span>Cómo llegar</span><Ico n="flecha" /></a>{g.tel && <a className="ronda" href={marcar(g.tel)} aria-label="Llamar"><Ico n="tel" /></a>}<button className="ronda" aria-pressed={fav} aria-label={fav ? 'Quitar de Guardadas' : 'Guardar'} onClick={() => favorita(g)}><Ico n="marca" lleno={fav} /></button></div>
 
       <h2 className="lh">Misas de esta semana</h2>
-      {alguna ? <><dl className="tabla">{sem.map(({ iso, m }) => <div key={iso}><dt>{nombreDia(iso, hoy)}<small>{+iso.slice(8)} de {MES[+iso.slice(5, 7) - 1]}</small></dt><dd>{m.horas?.length ? m.horas.map((x, i) => <span key={i}><b>{x.h}</b>{detalles(x, g.pais) && <small>{detalles(x, g.pais)}</small>}</span>) : <i>No consta</i>}{fiesta(iso) && diaSemana(iso) !== 0 && <small className="f">Es {fiesta(iso)}: confírmalo</small>}</dd></div>)}</dl>
+      {alguna ? <><dl className="tabla">{sem.map(({ iso, m }) => <div key={iso}><dt>{nombreDia(iso, hoy)}<small>{+iso.slice(8)} de {MES[+iso.slice(5, 7) - 1]}</small></dt><dd>{m.horas?.length ? m.horas.map((x, i) => <span key={i}><button className="hora" aria-label={`Añadir al calendario la misa de las ${x.h}`} onClick={() => alCalendario(g, iso, x.h)}><b>{x.h}</b><Ico n="calendario" /></button>{detalles(x, g.pais) && <small>{detalles(x, g.pais)}</small>}</span>) : <i>No consta</i>}{fiesta(iso) && diaSemana(iso) !== 0 && <small className="f">Es {fiesta(iso)}: confírmalo</small>}</dd></div>)}</dl>
+        <p className="pista">Toca una hora para añadirla a tu calendario.</p>
         {!dif.length && <Fiable d={{ ...alguna.m, duda: null }} />}</>
         : <p className="gris">No he encontrado el horario de esta iglesia.{g.tel ? ' Lo más seguro es llamar.' : ''}</p>}
       {dif.length > 0 && <section className="tarjeta dudas"><h3>Las fuentes no coinciden</h3><p>Arriba ves la más fiable: {[...new Set(dif[0].m.con)].map((x) => FUENTE[x]).join(' y ')}{dif[0].m.revisado ? `, de ${enMes(dif[0].m.revisado)}` : ''}. Lo leído en una web puede ser un aviso de otros días: compruébalo.</p><ul>{dif.flatMap((x) => x.m.otras.map((o) => <li key={x.iso + o.fuente}><b>{DIAS[diaSemana(x.iso)]}</b> {o.horas.map((h) => h.h).join(', ') || 'sin misa'}, según {FUENTE[o.fuente]}{o.revisado ? `, de ${enMes(o.revisado)}` : o.u ? '' : ', sin fecha'}</li>))}</ul></section>}

@@ -12,6 +12,7 @@ const T = {
   der: 'M9 18l6-6-6-6', atras: 'M15 18l-6-6 6-6', flecha: 'M4 12h16m-7-7 7 7-7 7',
   compartir: 'M12 14.5V3.2M8.2 6.8 12 3l3.8 3.8M7.5 10.2H7A2.8 2.8 0 0 0 4.2 13v5A2.8 2.8 0 0 0 7 20.8h10a2.8 2.8 0 0 0 2.8-2.8v-5a2.8 2.8 0 0 0-2.8-2.8h-.5',
   nota: 'M13 4H4v16h16v-9M9 15l1-4L19 2l3 3-9 9z',
+  calendario: 'M4.500 6.500a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-12ZM4.500 10h15M8.500 2.800v3.400m7-3.400v3.400M12 13v4.500m-2.250-2.250h4.500',
 };
 export const Ico = ({ n, lleno }) => <svg viewBox="0 0 24 24" className={'ico' + (lleno ? ' lleno' : '')} aria-hidden="true"><path d={T[n]} /></svg>;
 export const Simbolo = () => (
