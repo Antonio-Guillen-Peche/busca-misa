@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ahoraEn, alDia, diaSemana, distancia, elegir, fiesta, leerHoras, margen, metros, minutos, sumar } from './horarios.js';
+import { PRECEPTO_ES, ahoraEn, alDia, diaSemana, distancia, elegir, fiesta, leerHoras, margen, metros, minutos, sumar } from './horarios.js';
 import { cercanas, donde, juntar, lugares, osm, porNombre, una } from './fuentes.js';
 import { deDiocesis, leerWebs, yaLeidas } from './envivo.js';
 import { Cargando, Ico, Rueda, Simbolo } from './comun.jsx';
@@ -78,7 +78,7 @@ export default function App() {
     if (antes.current === k) return;
     const s = sentido(antes.current, k);
     antes.current = k;
-    scrollTo(0, s === 'back' ? alturas.current[k] || 0 : 0);
+    scrollTo({ top: s === 'back' ? alturas.current[k] || 0 : 0, behavior: 'instant' });
   }, [k]);
   usePaso(hueco, k, sentido);
   const ir = useCallback((h) => { pasos.current++; location.hash = h; }, []);
@@ -159,7 +159,8 @@ export default function App() {
     return { g, d, sig: (d.horas || []).find((x) => elDia !== hoy || minutos(tipo === 'mass' ? x.h : x.fin || x.h) >= ahora.min) };
   }), [lista, dato, elDia, hoy, ahora.min, tipo]);
   const enOrden = useMemo(() => {
-    if (orden !== 'hora') return filas;
+    const sin = (f) => !f.d.horas && f.d.fuente !== 'mia' && !f.g.ember?.texts?.some((t) => /mass/.test(t.kind));
+    if (orden !== 'hora') return [...filas.filter((f) => !sin(f)), ...filas.filter(sin)];
     const con = filas.filter((f) => f.sig).sort((a, b) => a.sig.h.localeCompare(b.sig.h) || a.g.m - b.g.m);
     return [...con, ...filas.filter((f) => !f.sig)];
   }, [filas, orden]);
@@ -196,13 +197,14 @@ export default function App() {
   const enFicha = ruta.v === 'iglesia' ? lista?.find((x) => x.id === ruta.id) || vistas[ruta.id] || favs[ruta.id] : null;
   const compartir = async (g) => {
     const h = ahoraEn(g.tz).dia, s = Array.from({ length: 7 }, (_, n) => sumar(h, n)).map((iso) => [iso, dato(g, iso, 'mass').horas]).filter((x) => x[1]?.length);
-    const t = [g.nombre, [g.calle, g.pueblo].filter(Boolean).join(', '), '', ...s.map(([iso, x]) => `${DIAS[diaSemana(iso)]} ${+iso.slice(8)}: ${x.map((y) => y.h).join(', ')}`), g.ember ? `\nHorarios de Ember: ${g.ember.url}` : ''].join('\n').trim();
+    const t = [g.nombre, [g.calle, g.pueblo].filter(Boolean).join(', '), '', ...s.map(([iso, x]) => `${DIAS[diaSemana(iso)]} ${+iso.slice(8)}: ${x.map((y) => y.h).join(', ')}`), ''].join('\n').trim();
     try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); decir('Horario copiado'); } } catch { /* lo ha cancelado */ }
   };
 
   // Se dice cuántos horarios se han contrastado de verdad, sin dar a entender más.
   const conHora = (lista || []).filter((g) => g.ember?.services?.some((x) => x.kind === 'mass')), dobles = conHora.filter((g) => g.osm?.sem || g.web || g.diocesis).length;
   const contraste = dobles ? `${dobles} de ${conHora.length} horarios contrastados con otra fuente. El resto sale de un solo directorio.` : 'Los horarios salen de un solo directorio. Aquí no hay otra fuente con la que contrastarlos.';
+  const espana = (lista || []).some((x) => x.pais === 'ES');
   const f = fiesta(elDia), titulo = { mapa: 'Mapa', guardadas: 'Guardadas', ajustes: 'Ajustes', buscar: 'Buscar', iglesia: 'Iglesia' }[ruta.v];
   const buscando = estado === 'localizando' ? 'Buscando dónde estás…' : 'Buscando horarios en la zona…';
 
@@ -231,7 +233,8 @@ export default function App() {
                 <div className="em-menu"><div className="em-selector" role="group" aria-label="Qué buscas">{Object.entries(TIPOS).map(([t, [x]]) => <button key={t} aria-pressed={tipo === t} onClick={() => setTipo(t)}>{x}</button>)}</div></div>
                 {(webs || cotejo === 'en marcha') && <div className="envivo" role="status"><Rueda /><span><b>Buscando horarios en la zona</b><small>{webs ? `Leyendo webs de parroquias y diócesis: ${webs.hechas} de ${webs.de}` : 'Preguntando a otras fuentes'}</small></span><i style={{ width: webs ? (100 * webs.hechas) / webs.de + '%' : '4%' }} /></div>}
                 <div key={tipo + elDia} className="aparece">
-                  {f && <Nota>{elDia === hoy ? 'Hoy' : 'Ese día'} es {f}. Muchas parroquias cambian el horario: confírmalo antes de ir.</Nota>}
+                  {f && <Nota>{elDia === hoy ? 'Hoy' : 'Ese día'} es {f}{espana && PRECEPTO_ES.includes(elDia.slice(5)) ? ', fiesta de precepto' : ''}. Muchas parroquias cambian el horario: confírmalo antes de ir.</Nota>}
+                  {espana && PRECEPTO_ES.includes(sumar(elDia, 1).slice(5)) && <Nota>{elDia === hoy ? 'Mañana' : 'Al día siguiente'} es {fiesta(sumar(elDia, 1))}, fiesta de precepto. Las misas de la tarde {elDia === hoy ? 'de hoy' : 'de ese día'} ya cuentan para cumplirla.</Nota>}
                   {viejo > 0 && <Nota>Estás viendo tu última búsqueda, del {new Date(viejo).getDate()} de {MES[new Date(viejo).getMonth()]}.</Nota>}
                   {mejor ? <Mejor {...mejor} tipo={tipo} hoy={hoy} abrir={() => abrir(mejor.g)} /> : lista.length > 0 && <Nota>No consta ninguna hora de {TIPOS[tipo][1]} {elDia === hoy ? 'en los próximos días' : 'ese día'} por aquí. Abre una iglesia para llamar o ver su web.</Nota>}
                   <div className="titulo-lista"><h2>Iglesias</h2>{lista.length > 1 && <button onClick={() => { const n = orden === 'hora' ? 'cerca' : 'hora'; setOrden(n); guarda('orden', n); }}>{orden === 'hora' ? 'Ver más cercanas' : 'Ver por hora'}</button>}</div>
@@ -270,7 +273,7 @@ export default function App() {
 const Nota = ({ children }) => <p className="nota"><Ico n="ojo" /><span>{children}</span></p>;
 // El titular se ajusta a su palabra más larga: nunca la parte ni se sale.
 const Titular = ({ children, hueco = 0 }) => <h1 style={{ '--l': Math.max(1, ...String(children).split(/[\s-]+/).map((x) => x.length)), '--h': hueco + 'px' }}>{children}</h1>;
-const Creditos = () => <p className="creditos">Horarios: <a href="https://ember.dpgu.me/app/" target="_blank" rel="noreferrer">Ember</a> · Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Lugares: <a href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a></p>;
+const Creditos = () => <p className="creditos">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · Lugares: <a href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a></p>;
 const Vacio = ({ n, t, p, b, al }) => <section className="vacio"><span className="redondel"><Ico n={n} /></span><h1>{t}</h1><p>{p}</p>{b && <button className="principal" onClick={al}><span>{b}</span><Ico n="flecha" /></button>}</section>;
 const Bienvenida = ({ localizar, escribir }) => (
   <section className="bienvenida">
@@ -340,7 +343,7 @@ function Iglesia({ g, d, sig, tipo, ahora, hoy, elDia, abrir, fav }) {
         <b>{g.nombre}</b>
         <span className="sub">{fav && <Ico n="marca" lleno />}{[distancia(g.m), g.pueblo].filter(Boolean).join(' · ')}</span>
         {d.horas?.length ? <span className="horas">{d.horas.map((x, i) => <span key={i} className={paso(x) ? 'ya' : x === sig ? 'sig' : ''}>{x.h}{tipo !== 'mass' && x.fin ? ' a ' + x.fin : ''}</span>)}</span> : <span className="nada">{nada}</span>}
-        {d.horas?.length > 0 && d.fuente !== 'mia' && !['reciente', 'coinciden', 'leida'].includes(d.duda || d.estado) && <Fiable d={d} />}
+        {d.horas?.length > 0 && d.fuente !== 'mia' && !['reciente', 'coinciden', 'leida', 'fiesta'].includes(d.duda || d.estado) && <Fiable d={d} />}
       </span><Ico n="der" />
     </button></li>
   );
@@ -369,13 +372,16 @@ function Buscar({ sitio, localizar, elegir: el, iglesia }) {
     setVa(true); setR(null);
     const [l, i] = await Promise.allSettled([lugares(t), porNombre(t, sitio?.lat, sitio?.lon)]);
     if (yo !== n.current) return;
-    setR({ l: l.value || [], i: i.value || [], mal: l.status === 'rejected' }); setVa(false);
+    const vistos = new Set(), sitios = (l.value || []).filter((s) => { const k = (s.nombre + '|' + s.detalle).toLowerCase(); if (vistos.has(k)) return false; vistos.add(k); return true; });
+    const ref = sitio || sitios[0], lejos = (g) => (ref && g.lat != null ? metros(ref.lat, ref.lon, g.lat, g.lon) : Infinity);
+    const iglesias = [...(i.value || [])].sort((a, b) => lejos(a) - lejos(b));
+    setR({ l: sitios, i: iglesias, mal: l.status === 'rejected' }); setVa(false);
   };
   const Op = ({ n: ic, t, s, al }) => <li><button onClick={al}><Ico n={ic} /><span><b>{t}</b>{s && <small>{s}</small>}</span><Ico n="der" /></button></li>;
   return (
     <>
       <div className="cabeza"><h1>¿Dónde busco?</h1></div>
-      <form onSubmit={busca} className="caja" role="search"><Ico n="buscar" /><input id="q" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pueblo, ciudad o iglesia" aria-label="Pueblo, ciudad, calle o iglesia" /><button disabled={va || q.trim().length < 2} aria-label="Buscar">{va ? <Rueda /> : <Ico n="flecha" />}</button></form>
+      <form onSubmit={busca} className="caja" role="search"><Ico n="buscar" /><input id="q" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pueblo, ciudad, calle o iglesia" aria-label="Pueblo, ciudad, calle o iglesia" /><button disabled={va || q.trim().length < 2} aria-label="Buscar">{va ? <Rueda /> : <Ico n="flecha" />}</button></form>
       {va && <Cargando texto="Buscando…" filas={3} />}
       {!r && !va && <ul className="accesos"><Op n="aqui" t="Mi ubicación" s="Las iglesias que tienes alrededor" al={localizar} />{rec.map((s) => <Op key={s.nombre + s.lat} n="cerca" t={s.nombre} s={s.detalle} al={() => ir(s)} />)}</ul>}
       {r?.l.length > 0 && <><h2 className="lh">Lugares</h2><ul className="accesos">{r.l.map((s, i) => <Op key={i} n="cerca" t={s.nombre} s={s.detalle} al={() => ir(s)} />)}</ul></>}
@@ -424,7 +430,7 @@ function Ficha({ id, g, sitio, dato, mio, fav, favorita, refrescar, editar }) {
         <Op n="buscar" t="Buscar en Google" s="Horario de misas de esta iglesia" href={`https://www.google.com/search?q=${q}`} />
         <Op n="nota" t={mio ? 'Cambiar mi horario' : 'Apuntar el horario'} s={mio ? `Lo apuntaste en ${enMes(mio.fecha)}` : 'Se guarda en este móvil'} onClick={editar} />
       </ul>
-      <p className="creditos">{g.ember && <>Horarios: <a href={g.ember.url} target="_blank" rel="noreferrer">Ember</a></>}{g.ember && g.osm && ' · '}{g.osm && <>Mapa: <a href={g.osm.url} target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p>
+      <p className="creditos">{g.osm && <>Mapa: <a href={g.osm.url} target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p>
     </article>
   );
 }

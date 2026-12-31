@@ -49,7 +49,7 @@ dialog.em-hoja::backdrop {background:#1618230f;-webkit-backdrop-filter:none;back
 }
 .em-menu .em-titulo button .em-icono {width:17px;height:17px}
 .em-hoja .em-contenido {
-  min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;
+  min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none;
   padding:16px var(--em-borde) 5px;
 }
 .em-menu .em-contenido h3,.em-menu .em-campo {

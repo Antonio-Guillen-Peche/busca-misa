@@ -25,7 +25,7 @@ export function pascua(a) {
   return `${a}-${dos(m)}-${dos(l + 28 - 31 * Math.floor(m / 4))}`;
 }
 const FIJAS = { '01-01': 'Santa María, Madre de Dios', '01-06': 'Epifanía del Señor', '08-15': 'la Asunción', '11-01': 'Todos los Santos', '12-08': 'la Inmaculada', '12-24': 'Nochebuena', '12-25': 'Navidad', '12-31': 'fin de año' };
-const PRECEPTO_ES = ['01-01', '01-06', '08-15', '11-01', '12-08', '12-25'];
+export const PRECEPTO_ES = ['01-01', '01-06', '08-15', '11-01', '12-08', '12-25'];
 export function fiesta(iso) {
   if (FIJAS[iso.slice(5)]) return FIJAS[iso.slice(5)];
   const p = pascua(+iso.slice(0, 4));

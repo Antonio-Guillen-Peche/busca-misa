@@ -30,7 +30,7 @@ export function adaptarTeclado(marcoFijo = false) {
       Math.max(0, r.bottom - abajo + margen)
     // El desplazamiento interior de una hoja no afecta al documento.
     if (area) area.scrollTop += cambio
-    else if (cambio && !dialogo) window.scrollBy(0, cambio)
+    else if (cambio && !dialogo) window.scrollBy({ top: cambio, behavior: 'instant' })
   }
   function ajustar() {
     cuadro = 0

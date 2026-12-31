@@ -25,7 +25,7 @@ export default function Mapa({ sitio, filas, abrir }) {
   useEffect(() => {
     const k = L.map(caja.current, { zoomControl: false, minZoom: 3, maxZoom: 19 }).setView([sitio.lat, sitio.lon], 13);
     mapa.current = k;
-    const t = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, minZoom: 3, attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · Horarios: <a href="https://ember.dpgu.me/app/">Ember</a>' }).addTo(k);
+    const t = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, minZoom: 3, attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }).addTo(k);
     t.on('loading', () => setVa(true)).on('load', () => setVa(false));
     k.attributionControl.setPrefix(false);
     capa.current = L.layerGroup().addTo(k);
