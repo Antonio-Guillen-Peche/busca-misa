@@ -4,7 +4,9 @@ import './estilos.css';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './borde-ios.js';
-import './arrastre.js';
+import './buscador.css';
+import './buscador.js';
+import './desplazamiento.js';
 import { adaptarTeclado } from './Teclado.js';
 
 history.scrollRestoration = 'manual';
