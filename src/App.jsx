@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { seguirTemaSistema } from './tema-sistema.js';
 import { PRECEPTO_ES, ahoraEn, alDia, diaSemana, distancia, elegir, fiesta, leerHoras, margen, metros, minutos, sumar } from './horarios.js';
 import { cercanas, donde, juntar, lugares, osm, porNombre, una } from './fuentes.js';
 import { deDiocesis, leerWebs, yaLeidas } from './envivo.js';
@@ -103,8 +104,7 @@ export default function App() {
       dispatchEvent(new Event('pageshow'));
     };
     pon();
-    m.addEventListener('change', pon);
-    return () => m.removeEventListener('change', pon);
+    return seguirTemaSistema(pon);
   }, [aj]);
   const ajustar = (c) => setAj((a) => { const n = { ...a, ...c }; guarda('ajustes', n); return n; });
 
