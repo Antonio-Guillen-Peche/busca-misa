@@ -429,16 +429,12 @@ function Buscar({ sitio, localizar, elegir: el, iglesia }) {
   return (
     <>
       <div className="cabeza"><h1>¿Dónde busco?</h1></div>
-      <div data-buscador="">
-      <form onSubmit={busca} className="caja" data-buscador-campo="" role="search"><Ico n="buscar" /><input id="q" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pueblo, ciudad, calle o iglesia" aria-label="Pueblo, ciudad, calle o iglesia" /><button disabled={va || q.trim().length < 2} aria-label="Buscar">{va ? <Rueda /> : <Ico n="flecha" />}</button></form>
-      <div data-buscador-resultados="">
+      <form onSubmit={busca} className="caja" role="search"><Ico n="buscar" /><input id="q" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pueblo, ciudad, calle o iglesia" aria-label="Pueblo, ciudad, calle o iglesia" /><button disabled={va || q.trim().length < 2} aria-label="Buscar">{va ? <Rueda /> : <Ico n="flecha" />}</button></form>
       {va && <Cargando texto="Buscando…" filas={3} />}
       {!r && !va && <ul className="accesos"><Op n="aqui" t="Mi ubicación" s="Las iglesias que tienes alrededor" al={localizar} />{rec.map((s) => <Op key={s.nombre + s.lat} n="cerca" t={s.nombre} s={s.detalle} al={() => ir(s)} />)}</ul>}
       {r?.l.length > 0 && <><h2 className="lh">Lugares</h2><ul className="accesos">{r.l.map((s, i) => <Op key={i} n="cerca" t={s.nombre} s={s.detalle} al={() => ir(s)} />)}</ul></>}
       {r?.i.length > 0 && <><h2 className="lh">Iglesias</h2><ul className="accesos">{r.i.map((g) => <Op key={g.id} n="marca" t={g.nombre} s={[g.pueblo, g.region].filter(Boolean).join(', ')} al={() => iglesia(g)} />)}</ul><Creditos /></>}
       {r && !r.l.length && !r.i.length && <p className="gris">{r.mal ? 'El buscador de lugares no ha contestado. Inténtalo dentro de un momento o escribe solo el nombre del pueblo o la ciudad.' : 'No encuentro ese lugar. Prueba con el nombre completo o añade el país.'}</p>}
-      </div>
-      </div>
     </>
   );
 }
